@@ -177,3 +177,19 @@ temp/
 demo/*-*-*-*-*.jpg
 demo/*-*-*-*-*.png
 demo/medgemma_vs_gold.csv
+
+# ---- Generated outputs of this project's code (never commit) ----
+# Manuscripts, slides, run logs and model outputs
+logs/
+temp/
+# Experiment results, reports, figures, checksums and check outputs
+experiments/results/
+
+# ---- Clinical source material (patient reports; never commit) ----
+medrax/Anonymized_Reports.zip
+
+# ---- Local environments and assistant files (never commit) ----
+.venv-medgemma/
+.claude/
+CLAUDE.md
+medrax/CLAUDE.md
