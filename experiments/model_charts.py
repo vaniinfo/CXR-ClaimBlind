@@ -141,7 +141,8 @@ def chart_side(out):
     plt.close(fig)
 
 
-def chart_external(out, source="maira_vs_chexagent_external.md", name="4_external_auc.png", scale=1.0):
+def chart_external(out, source="maira_vs_chexagent_external.md", name="4_external_auc.png", scale=1.0,
+                   dpi=200, extra_formats=(), xmin=0.18):
     """CheXagent vs MAIRA-2 AUC on the three held-out sets, one panel each. scale < 1 shrinks the canvas,
     so text appears larger when the figure is fitted to a page."""
     rows = [r for r in table((RESULTS / source).read_text(encoding="utf-8"), "| dataset") if not r[0].startswith("**")]
@@ -164,13 +165,14 @@ def chart_external(out, source="maira_vs_chexagent_external.md", name="4_externa
                 ax.plot([lo, hi], [i, i], color=col, linewidth=2, alpha=0.45, solid_capstyle="round", zorder=2)
                 ax.scatter([v], [i], s=55, color=col, edgecolor=SURFACE, linewidth=1.5, zorder=3)
             if not r[6].startswith("supported"):
-                ax.text(1.0, i + 0.28, "not significant", color=MUTED, fontsize=7.5, ha="right")
+                ax.text(1.0, i + (0.22 if xmin < 0.18 else 0.28), "not significant", color=MUTED, fontsize=7.5, ha="right")
             pos, n_img = (int(v) for v in re.findall(r"\d+", r[2])[:2])
-            ax.text(0.19, i, f"{pos} of {n_img:,}", color=INK2, fontsize=8, va="center", ha="left")
+            ax.text(xmin + 0.01, i, f"{pos} of {n_img:,}", color=INK2, fontsize=8, va="center", ha="left")
         ax.axvline(0.5, color=MUTED, linewidth=1, linestyle=(0, (3, 3)))
         n = re.search(r"/ (\d+)", next(r[2] for r in rows if r[0] == ds)).group(1)
         ax.set_title(f"{ds} ({int(n):,} images)", fontsize=10.5, color=INK, loc="left")
-        ax.set_xlim(0.18, 1.02)
+        ax.set_xlim(xmin, 1.02)
+        ax.set_xticks([0.25, 0.5, 0.75, 1.0])
         ax.set_ylim(-0.7, len(findings) - 0.3)
         for side in ("top", "right", "left"):
             ax.spines[side].set_visible(False)
@@ -189,7 +191,9 @@ def chart_external(out, source="maira_vs_chexagent_external.md", name="4_externa
                           "Gaps: a condition not labelled in that dataset.\nLeft numbers: images with the condition of all "
                           "images tested. *VinDr labels nodule and mass together.", fontsize=9.5, color=INK2, linespacing=1.5)
     fig.tight_layout(rect=(0, 0.04, 1, 0.86))
-    fig.savefig(out / name, dpi=200)
+    fig.savefig(out / name, dpi=dpi)
+    for ext in extra_formats:
+        fig.savefig((out / name).with_suffix(ext), dpi=dpi)
     plt.close(fig)
 
 

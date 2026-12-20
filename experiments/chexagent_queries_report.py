@@ -8,6 +8,10 @@ full with its annotated image.
     python experiments/chexagent_queries_report.py [IMAGE]    # writes temp/chexagent_queries_<image>.pdf
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import re
 import sys
 from datetime import datetime
@@ -76,7 +80,7 @@ def short(text, n=110):
 
 def main():
     image = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_IMAGE
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     results = []
     for task, query in QUERIES:
         results.append((task, query, run(tool, image, query)))

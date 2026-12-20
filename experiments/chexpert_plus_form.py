@@ -20,6 +20,10 @@ Fixed before any report is generated:
     .venv/Scripts/python.exe experiments/chexpert_plus_form.py build [suffix]
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import re
 import sys
@@ -33,9 +37,9 @@ LOGS = ROOT / "logs"
 CANDIDATES = LOGS / "chexpert_plus_candidates.json"
 INPUTS = LOGS / "chexpert_plus_inputs.json"
 REPORTS = LOGS / "chexpert_plus_trained_reports.jsonl"
-CSV = Path("D:/datasets/chexpert_plus/df_chexpert_plus_240401.csv")
-IMAGES = Path("D:/datasets/chexpert_plus/images")
-MODEL = "D:/model-weights/medgemma_trained_e346cb1"  # vaniinfoorg/medgemma_trained @ e346cb15
+CSV = Path((cxr_paths.DATA + "/chexpert_plus/df_chexpert_plus_240401.csv"))
+IMAGES = Path((cxr_paths.DATA + "/chexpert_plus/images"))
+MODEL = cxr_paths.MEDGEMMA_TRAINED  # vaniinfoorg/medgemma_trained @ e346cb15
 N = 20
 # dataset name on the pages and file-name stem; mimic_heldout_form.py sets these (and the paths above) for MIMIC
 NAME, SLUG = "CheXpert Plus", "chexpert_plus"
@@ -165,7 +169,7 @@ def build():
 
     # ---- phase 2: CheXagent (single-image presence query, boxes) and the PDF
     from medrax.tools.xray_vqa import XRayVQATool
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     work = Path(tempfile.mkdtemp(prefix=f"{SLUG}_", dir=ROOT / "temp"))
     pdf = OnePage()
     pdf.radiologist_form, pdf.form_fields = True, []

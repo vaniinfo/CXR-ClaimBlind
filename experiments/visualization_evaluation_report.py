@@ -27,6 +27,10 @@ outputs, earlier reports. New time-stamped files in logs/ (MIMIC-CXR content).
     .venv/Scripts/python.exe experiments/visualization_evaluation_report.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import re
@@ -48,7 +52,7 @@ import radiologist_report_final as F  # noqa: E402
 import visualization_comparison_report as V  # noqa: E402
 
 LOGS = ROOT / "logs"
-HELD = Path("D:/datasets/held_out_eval_images")
+HELD = Path((cxr_paths.DATA + "/held_out_eval_images"))
 CONDS = FC.CONDS
 DIMS = V.DIMS
 DOCTOR = V.DOCTOR

@@ -10,6 +10,10 @@ Text is shrunk to fit if needed, so the report never runs onto a second page.
     python experiments/preview_onepage_report.py [IMAGE]     # writes temp/onepage_<image>.pdf
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import io
 import sys
 from datetime import datetime
@@ -31,7 +35,7 @@ from medrax.utils import flow_trace  # noqa: E402
 from preview_agreement_report import cutoffs, described_location  # noqa: E402
 
 DEFAULT_IMAGE = ROOT / "demo" / "000a0e37-937e40b9-b1318438-ba4e64cd-fb7f8641.png"
-FONTS = {"": "C:/Windows/Fonts/arial.ttf", "B": "C:/Windows/Fonts/arialbd.ttf"}
+FONTS = {"": (cxr_paths.FONTS + "/arial.ttf"), "B": (cxr_paths.FONTS + "/arialbd.ttf")}
 GREY, BLACK = (110, 110, 110), (0, 0, 0)
 LEVEL_COLOURS = {"High": (0, 110, 50), "Medium": (175, 105, 0), "Low": (170, 30, 30)}
 NAMES = {"effusion": "pleural effusion", "edema": "pulmonary edema"}
@@ -246,7 +250,7 @@ def main():
     load_dotenv()
     image = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_IMAGE
     extractor = ChatOpenAI(model="gpt-4o", temperature=0.7, top_p=0.95)
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     tool = MedGemmaTool(locator=chexagent, extractor=extractor)
     engine = EvidenceEngine()
 

@@ -22,6 +22,10 @@ each not already chosen) - never by radiologist scores or the reference report.
     .venv/Scripts/python.exe experiments/radiologist_report_prototype.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import textwrap
@@ -112,7 +116,7 @@ def main():
         sorted(LOGS.glob("mimic19_grounding_chexagent_vs_maira2_*.json"))[-1].read_text(encoding="utf-8"))}
     maira = json.loads((LOGS / "mimic19_maira2_grounding.json").read_text(encoding="utf-8"))
     pages = {p["title"]: p for p in (parse_page(x.extract_text()) for x in PdfReader(
-        "D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf").pages)}
+        (cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf")).pages)}
     picked, by_case = pick_cases(items, mrows)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = LOGS / f"radiologist_report_prototype_{stamp}.pdf"

@@ -9,6 +9,10 @@ ground truth. MAIRA-2 never sees the generated report or the ground truth.
     python experiments/maira_findings_screen.py THREE_WAY.json PDF --images-dir DIR
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import json
 import sys
@@ -51,7 +55,7 @@ def maira_reports(pdf, images_dir, precision="8bit", use_prior_reports=False):
 
     from vindr_grounding_amendment import MAIRA_REVISION
 
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     load = (dict(quantization_config=BitsAndBytesConfig(load_in_8bit=True)) if precision == "8bit"
             else dict(torch_dtype=torch.bfloat16))
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", **load, **kw).eval()

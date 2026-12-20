@@ -27,6 +27,10 @@ B and C are compared on the same NIH test images. Labels: NIH NLP-mined report l
 (noisy), mapped to the six findings below.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import hashlib
 import json
@@ -38,7 +42,7 @@ import time
 import warnings
 from pathlib import Path
 
-NIH = Path("D:/datasets/chestxray14")
+NIH = Path((cxr_paths.DATA + "/chestxray14"))
 RESULTS = Path(__file__).parent / "results"
 MANIFEST = RESULTS / "nih_sample_5000.json"
 SUPPLEMENT = RESULTS / "nih_supplement.json"
@@ -156,7 +160,7 @@ def run():
     if not todo:
         return
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     started = time.time()
     with READINGS.open("a", encoding="utf-8") as out:
         for i, (r, finding) in enumerate(todo, 1):

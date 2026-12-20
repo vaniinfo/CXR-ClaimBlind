@@ -27,6 +27,10 @@ at random) show whether agreement says anything about presence.
     python experiments/location_agreement.py analyze     # writes experiments/results/location_agreement_dev.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import random
@@ -43,9 +47,9 @@ CASES = RESULTS / "location_cases.json"
 CHEX = RESULTS / "location_chexagent.jsonl"
 MAIRA = RESULTS / "location_maira2.jsonl"
 OUT = RESULTS / "location_agreement_dev.md"
-INDIANA_DIR = Path("C:/Users/hari/_workarea_/MedRAX/data/indiana_eval")
-NIH_DIR = Path("D:/datasets/chestxray14/images")
-NIH_BOXES = Path("D:/datasets/chestxray14/BBox_List_2017.csv")
+INDIANA_DIR = Path((cxr_paths.INDIANA + "/indiana_eval"))
+NIH_DIR = Path((cxr_paths.DATA + "/chestxray14/images"))
+NIH_BOXES = Path((cxr_paths.DATA + "/chestxray14/BBox_List_2017.csv"))
 SEED = 20261003
 
 MESH = {"pleural effusion": r"Pleural Effusion", "atelectasis": r"Pulmonary Atelectasis",
@@ -122,7 +126,7 @@ def run(model):
     else:
         from medrax.tools.xray_vqa import XRayVQATool
 
-        tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+        tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
 
         def locate(path, finding):
             result, _ = tool.locate_findings(path, [finding])
@@ -145,9 +149,9 @@ def maira_locator():
     from transformers import AutoModelForCausalLM, AutoProcessor, BitsAndBytesConfig
 
     model = AutoModelForCausalLM.from_pretrained(
-        "microsoft/maira-2", cache_dir="C:/Users/hari/model-weights", trust_remote_code=True,
+        "microsoft/maira-2", cache_dir=cxr_paths.MODELS, trust_remote_code=True,
         device_map="cuda", quantization_config=BitsAndBytesConfig(load_in_8bit=True)).eval()
-    processor = AutoProcessor.from_pretrained("microsoft/maira-2", cache_dir="C:/Users/hari/model-weights",
+    processor = AutoProcessor.from_pretrained("microsoft/maira-2", cache_dir=cxr_paths.MODELS,
                                               trust_remote_code=True)
 
     def locate(path, finding):

@@ -16,6 +16,10 @@ is enriched. AUC and sensitivity/specificity transfer to other settings; positiv
 band (PPV-like numbers) are optimistic for a real clinic.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import csv
 import json
@@ -25,8 +29,8 @@ import time
 import warnings
 from pathlib import Path
 
-DATA = Path("C:/Users/hari/_workarea_/MedRAX/data/indiana_eval")
-CXR_EDV = Path("C:/Users/hari/_workarea_/xray/cxr-edv")
+DATA = Path((cxr_paths.INDIANA + "/indiana_eval"))
+CXR_EDV = Path(cxr_paths.CXR_EDV)
 RESULTS = Path(__file__).parent / "results"
 READINGS = RESULTS / "ppresent_indiana.jsonl"
 REPORT = RESULTS / "ppresent_indiana.md"
@@ -62,7 +66,7 @@ def run():
     if not todo:
         return
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     started = time.time()
     with READINGS.open("a", encoding="utf-8") as out:
         for i, (file, finding) in enumerate(todo, 1):

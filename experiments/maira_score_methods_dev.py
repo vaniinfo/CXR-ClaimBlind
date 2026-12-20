@@ -17,6 +17,10 @@ detection (AUC for the NIH label), next to CheXagent p_present on the same image
     python experiments/maira_score_methods_dev.py analyze    # -> results/maira_score_methods_dev.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import math
 import random
@@ -90,7 +94,7 @@ def load_model():
     from transformers import AutoModelForCausalLM, AutoProcessor
 
     from vindr_grounding_amendment import MAIRA_REVISION
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     return model, AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

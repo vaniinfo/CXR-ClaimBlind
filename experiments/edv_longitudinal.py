@@ -8,6 +8,10 @@
     python experiments/edv_longitudinal.py analyze     # -> results/edv_longitudinal.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import base64
 import csv
 import io
@@ -49,7 +53,7 @@ def done(path, key):
 def pairs():
     if PAIRS.exists():
         return json.loads(PAIRS.read_text(encoding="utf-8"))
-    rows = list(csv.DictReader(open("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv", encoding="utf-8")))
+    rows = list(csv.DictReader(open((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"), encoding="utf-8")))
     info = {r["Image Index"]: r for r in rows}
     by = defaultdict(list)
     for r in rows:
@@ -70,7 +74,7 @@ def pairs():
 
 def chexagent():
     from medrax.tools.xray_vqa import XRayVQATool
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     for path, kind in ((CHEX_A, "A"), (CHEX_PRIOR, "prior")):
         todo = [p for p in pairs() if p["current"] not in done(path, "current")]
         print(f"CheXagent {kind}: {len(todo)} to go", flush=True)

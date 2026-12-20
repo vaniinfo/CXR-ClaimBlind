@@ -6,6 +6,10 @@ conditions (NIH test; VinDr for the five it labels), and one report covering all
     python experiments/maira_score_all_conditions.py analyze     # -> results/maira_vs_chexagent_all_conditions.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import sys
@@ -44,7 +48,7 @@ def vindr():
     images = json.loads((RESULTS / "vindr_test_manifest.json").read_text(encoding="utf-8"))["images"]
     ids = {im["image_id"] for im in images}
     votes = defaultdict(set)
-    with open("D:/datasets/vindr-kaggle/train.csv", encoding="utf-8") as f:
+    with open((cxr_paths.DATA + "/vindr-kaggle/train.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r["image_id"] in ids:
                 votes[(r["image_id"], r["class_name"])].add(r["rad_id"])
@@ -80,7 +84,7 @@ def score():
     todo = [(i, p) for i, p in vindr()[0] if i not in done_ids(CHEX_VINDR)]
     if todo:
         from medrax.tools.xray_vqa import XRayVQATool
-        tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+        tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
         start = time.time()
         with CHEX_VINDR.open("a", encoding="utf-8") as out:
             for n, (i, p) in enumerate(todo, 1):

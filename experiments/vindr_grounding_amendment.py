@@ -11,6 +11,10 @@ first: this script reuses its PNG conversion and manifest.
     python experiments/vindr_grounding_amendment.py analyze      # experiments/results/vindr_grounding_amendment.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import json
 import os
@@ -108,7 +112,7 @@ def prepare(data):
 def chexagent_locator():
     from medrax.tools.xray_vqa import XRayVQATool
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
 
     def locate(png, finding, side=None):
         phrase = f"{side} {finding}" if side else finding
@@ -124,7 +128,7 @@ def maira_locator():
     from PIL import Image
     from transformers import AutoModelForCausalLM, AutoProcessor, BitsAndBytesConfig
 
-    kwargs = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kwargs = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained(
         "microsoft/maira-2", device_map="cuda", quantization_config=BitsAndBytesConfig(load_in_8bit=True),
         **kwargs).eval()

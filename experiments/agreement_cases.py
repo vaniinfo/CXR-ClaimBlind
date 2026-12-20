@@ -12,6 +12,10 @@ services (PhysioNet data use agreement).
     python experiments/agreement_cases.py      # writes temp/agreement_cases.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import re
@@ -80,7 +84,7 @@ def main():
             print(f"{key}: no MedGemma report in the logs, skipped")
             continue
         if chexagent is None:
-            chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+            chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
         scores = {}
         for c in CONDITIONS:
             _, yes_no = chexagent._generate_response([str(image)], f"Is there {c}?", 8)

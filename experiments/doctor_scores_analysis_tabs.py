@@ -1,6 +1,6 @@
 """Adds five analysis tabs to the doctor-response workbook (updated in place, as requested; no new Excel file):
 
-  Cond - model vs doctors     per condition, how the radiologists rated each model output (correct 4-5 / partial 3 /
+  Cond - model vs doctors     per condition, how the radiologists rated each model output (correct 3-5 /
                               incorrect 1-2), per doctor and both together (every rating event)
   Cond - model vs reference   per condition, MedGemma and CheXagent against the reference report (unique findings)
                               and against the doctor's own call (rating events)
@@ -33,7 +33,8 @@ SC = {"medgemma": "Score: MedGemma finding", "chexagent": "Score: CheXagent evid
 
 
 def cat(s):
-    return None if s is None else "correct" if s >= 4 else "partial" if s == 3 else "incorrect"
+    """Team rule (2026-11-14): 3, 4, 5 = correct; 1, 2 = incorrect."""
+    return None if s is None else "correct" if s >= D.CORRECT_MIN else "incorrect"
 
 
 def side_of_text(t):
@@ -138,7 +139,7 @@ def main():
     # ---------------- 1. per condition: model vs doctors
     s = wb.create_sheet(TABS[0])
     s.append(["#T Per condition: how the radiologists rated each model output"])
-    s.append(["#N Correct = 4-5, partial = 3, incorrect = 1-2; blank (N/A) excluded. 'MedGemma stated' rates a "
+    s.append(["#N Correct = 3-5, incorrect = 1-2 (team rule); blank (N/A) excluded. 'MedGemma stated' rates a "
               "positive MedGemma finding; 'MedGemma not detected' rates MedGemma's silence on a condition CheXagent "
               "found or the reference contains; 'CheXagent output' rates CheXagent's verdict on every row type."])
     s.append([note_rep])
@@ -149,7 +150,7 @@ def main():
             ("CheXagent grounding (box)", "grounding", lambda d: True)]
     head = ["#H Condition", "#H Doctor"]
     for lab, _, _ in dims:
-        head += [f"#H {lab}: n", f"#H {lab}: % correct", f"#H {lab}: % partial", f"#H {lab}: % incorrect"]
+        head += [f"#H {lab}: n", f"#H {lab}: % correct", f"#H {lab}: % incorrect"]
     s.append([])
     s.append(head)
     for c in conds + ["ALL CONDITIONS"]:
@@ -162,10 +163,10 @@ def main():
             for lab, k, f in dims:
                 v = [cat(d[SC[k]]) for d in sub if f(d) and d[SC[k]] is not None]
                 n = len(v)
-                line += [n] + ([round(100 * v.count(x) / n) for x in ("correct", "partial", "incorrect")] if n
-                               else ["", "", ""])
+                line += [n] + ([round(100 * v.count(x) / n) for x in ("correct", "incorrect")] if n
+                               else ["", ""])
             s.append(line)
-    style(s, [20, 14] + [8, 9, 9, 9] * len(dims))
+    style(s, [20, 14] + [8, 9, 9] * len(dims))
     s.freeze_panes = "C6"
 
     # ---------------- 2. per condition: model vs reference / doctor call
@@ -198,7 +199,7 @@ def main():
         s.append([c, len(it), sum(d["ref_present"] for d in it), *counts(it, mg_pos), *counts(it, cx_pos)])
     s.append([])
     s.append(["#N B. Against the doctor's call (rating events; 'Doctor says (from scores)': present / absent; "
-              "uncertain and N/A excluded). Agreement = the model's positive/negative output matches the doctor's "
+              "N/A excluded; 3-5 = the model was right). Agreement = the model's positive/negative output matches the doctor's "
               "call."])
     s.append([note_rep])
     s.append(["#H Condition", "#H Doctor", "#H Calls (present/absent)", "#H Doctor says present",
@@ -224,10 +225,10 @@ def main():
     # ---------------- 3. CheXagent boxes
     s = wb.create_sheet(TABS[2])
     s.append(["#T CheXagent bounding boxes"])
-    s.append(["#N A. Radiologist grounding scores per condition (rating events; correct 4-5 / partial 3 / incorrect "
-              "1-2). A grounding score was asked only where CheXagent placed a box for a MedGemma finding."])
+    s.append(["#N A. Radiologist grounding scores per condition (rating events; correct 3-5 / incorrect 1-2, team "
+              "rule). A grounding score was asked only where CheXagent placed a box for a MedGemma finding."])
     s.append([note_rep])
-    s.append(["#H Condition", "#H Doctor", "#H Boxes rated", "#H Mean score", "#H % correct", "#H % partial",
+    s.append(["#H Condition", "#H Doctor", "#H Boxes rated", "#H Mean score", "#H % correct",
               "#H % incorrect"])
     for c in conds + ["ALL CONDITIONS"]:
         for doc in DOCS + ("Both doctors",):
@@ -236,7 +237,7 @@ def main():
             if v:
                 cs = [cat(x) for x in v]
                 s.append([c, doc.replace("Dr Siddarth", "Dr Siddharth"), len(v), round(sum(v) / len(v), 2),
-                          *[round(100 * cs.count(x) / len(v)) for x in ("correct", "partial", "incorrect")]])
+                          *[round(100 * cs.count(x) / len(v)) for x in ("correct", "incorrect")]])
     s.append([])
     s.append(["#N B. Box side (unique MedGemma findings with a recorded box; Form C boxes were not recorded). Box side "
               "from CheXagent's box location; reference side from the reference report (often not stated)."])
@@ -308,8 +309,8 @@ def main():
               "reference side differs from MedGemma's. CheXagent's side = the Engine statement, else the box side; a "
               "box covering both sides is not a correction of a one-sided finding."])
     s.append(["#N Doctor's side verdict (per form): agrees with CheXagent = a comment naming CheXagent's side (and "
-              "not MedGemma's), or MedGemma-finding score 1-2 with CheXagent-evidence or grounding score 4-5; agrees "
-              "with MedGemma = MedGemma 4-5 with CheXagent 1-2; comments are NOT interpreted automatically "
+              "not MedGemma's), or MedGemma-finding score 1-2 with CheXagent-evidence or grounding score 3-5; agrees "
+              "with MedGemma = MedGemma 3-5 with CheXagent 1-2 (team rule: 3-5 correct); comments are NOT interpreted automatically "
               "(free text such as 'on left is included but not right' is easily misread): they are shown verbatim and flagged 'read manually' when they name a side; otherwise mixed. The doctor decides the outcome; the "
               "reference side is shown alongside. Original scores and comments unchanged."])
     s.append([])
@@ -358,9 +359,9 @@ def main():
                     vd.append("agrees with MedGemma (comment)")
                 elif cs and cx and cs not in (mg, cx):
                     vd.append(f"neither - comment names the {cs} side")
-                elif m is not None and m <= 2 and ((c or 0) >= 4 or (g or 0) >= 4):
+                elif m is not None and m < D.CORRECT_MIN and ((c or 0) >= D.CORRECT_MIN or (g or 0) >= D.CORRECT_MIN):
                     vd.append("agrees with CheXagent (scores)")
-                elif m is not None and m >= 4 and c is not None and c <= 2:
+                elif m is not None and m >= D.CORRECT_MIN and c is not None and c < D.CORRECT_MIN:
                     vd.append("agrees with MedGemma (scores)")
                 else:
                     vd.append("mixed / uncertain" if m is not None or c is not None else "not scored")

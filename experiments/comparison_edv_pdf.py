@@ -12,9 +12,13 @@ Input: a PDF with one comparison per page (Prior and Current X-ray images, "Gene
     python experiments/comparison_edv_pdf.py PDF [--out logs/comparisons_edv_<time>.pdf]
 
 Images are the ones embedded in the PDF (low resolution); pdfimages must be on PATH or in
-C:/tools/poppler/poppler-24.07.0/Library/bin.
+<POPPLER_BIN>.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import json
 import re
@@ -273,7 +277,7 @@ def review_items(engine, report, output, defaults=None):
                                   f"{side_note} Radiologist assessment recommended."})
     return items
 
-PDFIMAGES = shutil.which("pdfimages") or "C:/tools/poppler/poppler-24.07.0/Library/bin/pdfimages.exe"
+PDFIMAGES = shutil.which("pdfimages") or (cxr_paths.POPPLER_BIN + "/pdfimages.exe")
 HEADERS = {"FINDINGS:", "IMPRESSION:", "FINDINGS", "FINDING", "IMPRESSION"}
 
 
@@ -424,7 +428,7 @@ def draw_review(pdf, x, y, w, items):
     heading = "IMAGING EVIDENCE REVIEW:"
     pdf.cell(pdf.get_string_width(heading) + 2, 4, heading)
     if "ariali" not in pdf.fonts:
-        pdf.add_font("Arial", "I", "C:/Windows/Fonts/ariali.ttf")
+        pdf.add_font("Arial", "I", (cxr_paths.FONTS + "/ariali.ttf"))
     pdf.set_font("Arial", "I", 6.5)
     pdf.set_text_color(*GREY)
     pdf.cell(90, 4, "Secondary image-based assessment of the generated findings")
@@ -1511,7 +1515,7 @@ def main():
     subprocess.run([PDFIMAGES, "-png", args.pdf, str(work / "img")], check=True)
     reader = PdfReader(args.pdf)
     extractor = make_extractor(args.ollama_model)
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     tool = MedGemmaTool(locator=chexagent, extractor=extractor)  # only its finding extraction is used
     engine = EvidenceEngine()
 

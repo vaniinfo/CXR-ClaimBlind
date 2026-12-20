@@ -11,6 +11,10 @@ blank = N/A (not applicable or cannot be assessed). MIMIC-CXR content: PhysioNet
     .venv/Scripts/python.exe experiments/doctor_scores_to_excel.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import pickle
 import re
@@ -22,8 +26,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 LOGS = ROOT / "logs"
-RESP = Path("D:/datasets/doctor_response")
-OUT = RESP / "doctor_responses_20261108-095244.xlsx"  # the working workbook (updated in place)
+RESP = Path((cxr_paths.DATA + "/doctor_response"))
+OUT = RESP / "doctor_responses.xlsx"  # the working workbook (updated in place)
+CORRECT_MIN = 3  # team rule (2026-11-14): scores 3, 4, 5 = correct; 1, 2 = incorrect
 FORMS = [  # (doctor, form, returned pdf, field map, form record, row source)
     ("Dr Franco", "A", RESP / "DrFranco_scored_formA.pdf", LOGS / "mixed_scoring_form_A_v9.fields.json",
      LOGS / "mixed_scoring_form_A_v9.json", "mixed_A"),
@@ -162,26 +167,25 @@ def kappa(pairs, cats=(1, 2, 3, 4, 5)):
 
 
 def agreement_stats(pairs, seed=20261108, n_boot=2000):
-    """n, same category, differ by one category, opposite, weighted kappa [95% bootstrap CI]."""
+    """n, same verdict, different verdict (3-5 correct / 1-2 incorrect), weighted kappa [95% bootstrap CI]."""
     import numpy as np
-    cat = lambda x: "C" if x >= 4 else "P" if x == 3 else "I"  # noqa: E731
+    cat = lambda x: "C" if x >= CORRECT_MIN else "I"  # noqa: E731
     same = sum(cat(a) == cat(b) for a, b in pairs)
-    opp = sum({cat(a), cat(b)} == {"C", "I"} for a, b in pairs)
     kap = kappa(pairs)
     rng = np.random.default_rng(seed)
     boots = [kappa([pairs[i] for i in rng.integers(0, len(pairs), len(pairs))]) for _ in range(n_boot)] if pairs else []
     boots = [b for b in boots if b is not None]
     lo, hi = (np.percentile(boots, [2.5, 97.5]) if boots else (None, None))
-    return len(pairs), same, len(pairs) - same - opp, opp, kap, lo, hi
+    return len(pairs), same, len(pairs) - same, kap, lo, hi
 
 
 def doctor_vs_reference(r):
     """(reference says, doctor says, agreement) for one row. The doctor's presence call comes from the score of the
     model output that asserts something about presence on that row:
-      MedGemma stated -> MedGemma says present: score 4-5 = present, 1-2 = absent;
-      CheXagent only  -> CheXagent says present: CheXagent score 4-5 = present, 1-2 = absent;
-      Missed by both  -> both say not detected: MedGemma score 4-5 = absent, 1-2 = present.
-    A 3 is 'uncertain'; a blank is 'N/A'. The reference is the radiologist's report (MIMIC-CXR, CheXpert) or the NIH
+      MedGemma stated -> MedGemma says present: score 3-5 = present, 1-2 = absent;
+      CheXagent only  -> CheXagent says present: CheXagent score 3-5 = present, 1-2 = absent;
+      Missed by both  -> both say not detected: MedGemma score 3-5 = absent, 1-2 = present.
+    3 counts as correct (team rule); a blank is 'N/A'. The reference is the radiologist's report (MIMIC-CXR, CheXpert) or the NIH
     labels, as read by the reader model; 'possible' findings count as present."""
     rtype, ref = r[7], r[16]
     if rtype == "No findings" or ref is None:
@@ -190,12 +194,11 @@ def doctor_vs_reference(r):
     s = r[19] if rtype == "CheXagent only" else r[18]
     if s is None:
         doc = "N/A"
-    elif s == 3:
-        doc = "uncertain"
     else:
         says_present = rtype in ("MedGemma stated", "CheXagent only")
-        doc = ("present" if s >= 4 else "absent") if says_present else ("absent" if s >= 4 else "present")
-    agree = "N/A" if doc == "N/A" else "uncertain" if doc == "uncertain" else         "agrees with reference" if doc == ref_present else "disagrees with reference"
+        right = s >= CORRECT_MIN
+        doc = ("present" if right else "absent") if says_present else ("absent" if right else "present")
+    agree = "N/A" if doc == "N/A" else         "agrees with reference" if doc == ref_present else "disagrees with reference"
     return ref_present, doc, agree
 
 
@@ -220,7 +223,7 @@ def reference_sheet(wb, all_rows, header):
         judged = c["agrees with reference"] + c["disagrees with reference"]
         sub = Counter((r[i_ref], r[i_doc]) for r in group)
         ws.append([label, len(group), c["agrees with reference"], c["disagrees with reference"],
-                   f"{100 * c['agrees with reference'] / judged:.0f}%" if judged else "-", c["uncertain"], c["N/A"],
+                   f"{100 * c['agrees with reference'] / judged:.0f}%" if judged else "-", c["N/A"],
                    sub[("present", "absent")], sub[("absent", "present")]])
 
     ws.append(["Doctors vs the reference (ground truth) for each case and condition"])
@@ -229,10 +232,10 @@ def reference_sheet(wb, all_rows, header):
                "reader model ('possible' counts as present). The doctor's call on presence is taken from the score of "
                "the model output on that row: MedGemma stated -> MedGemma score; CheXagent only -> CheXagent score; "
                "missed by both -> MedGemma score with the meaning reversed ('Not detected' rated correct = absent). "
-               "4-5 = the model was right, 1-2 = wrong, 3 = uncertain, blank = N/A."])
+               "3-5 = correct (the model was right), 1-2 = incorrect, blank = N/A."])
     ws.append([])
     cols = ["Group", "Findings", "Doctor agrees with reference", "Doctor disagrees", "% agree (of judged)",
-            "Uncertain (3)", "N/A", "Reference present, doctor says absent", "Reference absent, doctor says present"]
+            "N/A", "Reference present, doctor says absent", "Reference absent, doctor says present"]
     ws.append(["1. By doctor and form"])
     ws.cell(row=ws.max_row, column=1).font = Font(bold=True)
     head(cols)
@@ -283,8 +286,8 @@ def agreement_sheet(wb, all_rows, header, groups, pairs):
     ws = wb.create_sheet("Agreement summary", 1)
     dims = list(range(18, 22))
     title = lambda c: ws.append([c]) or setattr(ws.cell(row=ws.max_row, column=1), "font", Font(bold=True, size=12))  # noqa: E731
-    cols = ["Dimension", "Pairs scored by both", "Same category", "% same", "Differ by one category",
-            "Opposite (correct vs incorrect)", "Weighted kappa", "95% CI"]
+    cols = ["Dimension", "Pairs scored by both", "Same verdict", "% same", "Different verdict (correct vs incorrect)",
+            "Weighted kappa", "95% CI"]
 
     def table(label_pairs):
         ws.append(cols)
@@ -293,12 +296,12 @@ def agreement_sheet(wb, all_rows, header, groups, pairs):
             c.fill = PatternFill("solid", fgColor="1F3A5F")
             c.alignment = Alignment(wrap_text=True, vertical="top")
         for name, pr in label_pairs:
-            n, same, one, opp, k, lo, hi = agreement_stats(pr)
-            ws.append([name, n, same, f"{100 * same / n:.0f}%" if n else "-", one, opp,
+            n, same, diff, k, lo, hi = agreement_stats(pr)
+            ws.append([name, n, same, f"{100 * same / n:.0f}%" if n else "-", diff,
                        None if k is None else round(k, 2), "-" if lo is None else f"{lo:.2f} to {hi:.2f}"])
 
     title("Radiologist scoring agreement")
-    ws.append(["Scores grouped as correct (4-5), partial (3), incorrect (1-2). Weighted kappa: linear weights on the "
+    ws.append(["Scores grouped as correct (3-5) and incorrect (1-2) (team rule). Weighted kappa: linear weights on the "
                "1-5 scale (0 = chance agreement, 1 = perfect); 95% CI from 2,000 bootstrap resamples of findings. "
                "Blanks (N/A) and 'No findings' rows are excluded. Preliminary: one form, one pair of readers."])
     ws.append([])
@@ -435,6 +438,8 @@ def main():
         "",
         "Score scale (doctor): 5 completely correct; 4 mostly correct; 3 partially correct; 2 mostly incorrect; "
         "1 completely incorrect; blank = N/A (not applicable or cannot be assessed).",
+        "Grouping used in every analysis tab (team rule, 2026-11-14): 3, 4, 5 = correct (the model was right); "
+        "1, 2 = incorrect. There is no 'uncertain' category.",
         "",
         "Row type: MedGemma stated = a finding in MedGemma's report; CheXagent only = CheXagent's score passed the "
         "support cut-off for a condition MedGemma did not report (MedGemma shown as 'Not detected'); Missed by both "
@@ -495,7 +500,7 @@ def main():
     for doctor, form, *_ in FORMS:
         sheet(f"{doctor.replace('Dr ', '')} {form}"[:31], [r for r in all_rows if r[0] == doctor and r[1] == form])
     # rows of the same form scored by two different doctors (identical page and model outputs): side by side
-    cat = lambda x: None if x is None else "correct" if x >= 4 else "partial" if x == 3 else "incorrect"  # noqa: E731
+    cat = lambda x: None if x is None else "correct" if x >= CORRECT_MIN else "incorrect"  # noqa: E731
     by_form = {}
     for r in all_rows:
         if r[7] != "No findings":
@@ -517,12 +522,12 @@ def main():
             for j in range(18, 22):
                 a_, b_ = cat(x[j]), cat(y[j])
                 labels.append("" if a_ is None or b_ is None else "same" if a_ == b_ else
-                              "OPPOSITE (correct vs incorrect)" if {a_, b_} == {"correct", "incorrect"} else "differ by one category")
+                              "DIFFERENT (correct vs incorrect)")
             ws.append([k[0], k[1], k[2], k[3], x[8], x[9]] + [v for j in range(18, 22) for v in (x[j], y[j])]
                       + labels + [x[22], y[22]])
             for i, lab in enumerate(labels):
                 if lab:
-                    ws.cell(row=ws.max_row, column=15 + i).fill =                         agree_fill if lab == "same" else flip_fill if lab.startswith("OPPOSITE") else part_fill
+                    ws.cell(row=ws.max_row, column=15 + i).fill =                         agree_fill if lab == "same" else flip_fill
         for c in ws[1]:
             c.font = Font(bold=True, color="FFFFFF")
             c.fill = PatternFill("solid", fgColor="1F3A5F")
@@ -532,12 +537,12 @@ def main():
         ws.freeze_panes = "E2"
         ws.auto_filter.ref = ws.dimensions
         ws.append([])
-        ws.append(["Summary", "", "", "", "", "", "pairs both scored", "same category", "differ by one", "opposite"])
+        ws.append(["Summary", "", "", "", "", "", "pairs both scored", "same verdict", "different verdict"])
         for i, dim in enumerate(dims):
             labs = [ws.cell(row=r, column=15 + i).value for r in range(2, 2 + len(pairs))]
             n = sum(1 for v in labs if v)
-            ws.append([dim, "", "", "", "", "", n, labs.count("same"), labs.count("differ by one category"),
-                       sum(1 for v in labs if v and v.startswith("OPPOSITE"))])
+            ws.append([dim, "", "", "", "", "", n, labs.count("same"),
+                       sum(1 for v in labs if v and v.startswith("DIFFERENT"))])
         print(f"two doctors compared: {len(pairs)} rows")
     agreement_sheet(wb, all_rows, header, groups, pairs if pairs else {})
     reference_sheet(wb, all_rows, header)

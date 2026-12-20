@@ -22,6 +22,10 @@ and REFUTING wrong when the models agree vs disagree?
     python experiments/disagreement_signal.py analyze   # writes experiments/results/disagreement_dev.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 from pathlib import Path
@@ -33,8 +37,8 @@ sys.path.insert(0, str(ROOT))
 RESULTS = ROOT / "experiments" / "results"
 SCORES = RESULTS / "densenet_chex_dev_scores.jsonl"
 OUT = RESULTS / "disagreement_dev.md"
-INDIANA_DIR = Path("C:/Users/hari/_workarea_/MedRAX/data/indiana_eval")
-NIH_DIR = Path("D:/datasets/chestxray14/images")
+INDIANA_DIR = Path((cxr_paths.INDIANA + "/indiana_eval"))
+NIH_DIR = Path((cxr_paths.DATA + "/chestxray14/images"))
 FINDINGS = ["cardiomegaly", "pleural effusion", "pneumothorax", "consolidation", "pulmonary edema", "atelectasis"]
 XRV_NAMES = {"cardiomegaly": "Cardiomegaly", "pleural effusion": "Effusion", "pneumothorax": "Pneumothorax",
              "consolidation": "Consolidation", "pulmonary edema": "Edema", "atelectasis": "Atelectasis"}

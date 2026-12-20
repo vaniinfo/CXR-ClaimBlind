@@ -17,6 +17,10 @@ Displays, all on the current image:
     .venv/Scripts/python.exe experiments/grounding_display_case13.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import io
 import json
 import sys
@@ -43,7 +47,7 @@ def load_case():
     from pypdf import PdfReader
     from comparison_edv_pdf import parse_page
     page = [parse_page(p.extract_text()) for p in
-            PdfReader("D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf").pages]
+            PdfReader((cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf")).pages]
     page = [p for p in page if p["title"].startswith(TITLE)][0]
     return rec, page
 
@@ -93,7 +97,7 @@ def chexagent_parts(cur, small):
     """Occlusion map, attention map, box density, and the baseline answer (one CheXagent session)."""
     import torch
     from medrax.tools.xray_vqa import XRayVQATool
-    t = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    t = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     q = f"Is there {FINDING}?"
     base_text, base = t._generate_response([small], q, 8)
     p0 = base["p_yes"]

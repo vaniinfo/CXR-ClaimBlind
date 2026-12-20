@@ -11,6 +11,10 @@ competition "vinbigdata-chest-xray-abnormalities-detection", the files Part A an
 Needs the competition rules accepted on Kaggle and ~/.kaggle/access_token.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import hashlib
 import json
 import os
@@ -25,8 +29,8 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 SAMPLE = RESULTS / "vindr_kaggle_sample.json"
 COMPETITION = "vinbigdata-chest-xray-abnormalities-detection"
-RAW = Path("D:/datasets/vindr-kaggle")
-DERIVED = Path("D:/datasets/vindr-cxr-kaggle-derived")
+RAW = Path((cxr_paths.DATA + "/vindr-kaggle"))
+DERIVED = Path((cxr_paths.DATA + "/vindr-cxr-kaggle-derived"))
 SEED = "20261004"
 N = 3000
 API = "https://www.kaggle.com/api/v1"

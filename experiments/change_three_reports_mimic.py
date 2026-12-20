@@ -8,6 +8,10 @@ MIMIC text is under the PhysioNet DUA: outputs go to logs/ (git-ignored).
     .venv/Scripts/python.exe experiments/change_three_reports_mimic.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import time
@@ -22,7 +26,7 @@ from comparison_edv_pdf import make_extractor, parse_page  # noqa: E402
 from pypdf import PdfReader  # noqa: E402
 
 LOGS = ROOT / "logs"
-SOURCE = Path("D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf")
+SOURCE = Path((cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf"))
 CHEX = LOGS / "chexagent_screen_20261011-065557_chexagent_longitudinal.json"
 CACHE = LOGS / "change_three_reports_mimic_readings.json"
 CONDITIONS = X.CONDITIONS

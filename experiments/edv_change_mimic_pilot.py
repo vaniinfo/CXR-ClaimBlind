@@ -11,6 +11,10 @@ MIMIC text is under the PhysioNet DUA: outputs go to logs/ (git-ignored).
     .venv/Scripts/python.exe experiments/edv_change_mimic_pilot.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import time
@@ -70,7 +74,7 @@ def run(cs):
                 continue
             if tool is None:
                 from medrax.tools.xray_vqa import XRayVQATool
-                tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+                tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
             r[key] = {}
             for cond in CONDITIONS:
                 _, yn = tool._generate_response([path], f"Is there {cond}?", 8)

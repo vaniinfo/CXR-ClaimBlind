@@ -5,6 +5,10 @@
     .venv/Scripts/python.exe experiments/edv_trained.py analyze             # -> results/edv_trained.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import re
 import sys
@@ -17,8 +21,8 @@ PAIRS = RESULTS / "edv_long_pairs.json"
 REPORTS = RESULTS / "edv_trained_reports.jsonl"
 LABELS = RESULTS / "edv_trained_labels.jsonl"
 REPORT = RESULTS / "edv_trained.md"
-NIH = Path("D:/datasets/chestxray14/images")
-MODEL = "D:/model-weights/medgemma_trained_e346cb1"  # vaniinfoorg/medgemma_trained @ e346cb15
+NIH = Path((cxr_paths.DATA + "/chestxray14/images"))
+MODEL = cxr_paths.MEDGEMMA_TRAINED  # vaniinfoorg/medgemma_trained @ e346cb15
 PRIOR_REPORT, INDICATION = "Not available.", "Not provided."
 SEED, N_BOOT = 20261025, 2000
 CHANGE = re.compile(r"compar|interval|prior|previous|unchanged|stable|\bnew\b|improv|worsen|increas|decreas|resolv", re.I)

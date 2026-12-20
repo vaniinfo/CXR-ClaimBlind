@@ -12,6 +12,10 @@ negation before it. Then:
     python experiments/maira_score_validity.py analyze    # -> results/maira_score_validity.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import random
 import re
@@ -66,7 +70,7 @@ def generate():
     print(f"{len(done)} done, {len(todo)} to go", flush=True)
     if not todo:
         return
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

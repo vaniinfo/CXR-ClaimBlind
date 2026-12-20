@@ -2,9 +2,9 @@
 
 Exploratory only - not validated, not shown to radiologists, no claim of diagnostic accuracy.
   Model: microsoft/BiomedVLP-BioViL-T (MIT), revision 692f09e9be1bfe5fdd5f3efdd0e1eca7d2c10b23, in
-         C:/Users/hari/model-weights/biovil_t. Image weights MD5 a83080e2f23aa584a4f2b24c39b1bb64 (= the value
+         <CXR_MODEL_ROOT>/biovil_t. Image weights MD5 a83080e2f23aa584a4f2b24c39b1bb64 (= the value
          published in hi-ml-multimodal), loaded with torch.load(weights_only=True); text weights from safetensors.
-  Code:  hi-ml-multimodal 0.2.2 (MIT, reviewed), loaded by path from C:/Users/hari/model-weights/himl_src/x;
+  Code:  hi-ml-multimodal 0.2.2 (MIT, reviewed), loaded by path from <CXR_MODEL_ROOT>/himl_src/x;
          no trust_remote_code. SimpleITK (only used there for NIfTI) is stubbed.
   Prompt: the condition name only ('pleural effusion', ...): report-blinded, as for MAIRA-2. MedGemma's text or
           side and the reference report are never used to steer the map.
@@ -16,6 +16,10 @@ No existing prediction, box, score, report or file is changed. MIMIC-CXR content
     .venv/Scripts/python.exe experiments/biovil_t_heatmap_pilot.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import textwrap
@@ -30,8 +34,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LOGS = ROOT / "logs"
-WEIGHTS = Path("C:/Users/hari/model-weights/biovil_t")
-HIML = Path("C:/Users/hari/model-weights/himl_src/x")
+WEIGHTS = Path((cxr_paths.MODELS + "/biovil_t"))
+HIML = Path((cxr_paths.MODELS + "/himl_src/x"))
 REVISION = "692f09e9be1bfe5fdd5f3efdd0e1eca7d2c10b23"
 IMG_MD5 = "a83080e2f23aa584a4f2b24c39b1bb64"
 # (report, v1 page) - chosen for: abnormality explicitly present in the reference (mostly), a mix of Group A

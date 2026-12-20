@@ -5,6 +5,7 @@ checklist as checkboxes, then the generated report, the ground truth report and 
 report (EDV).
 """
 
+from medrax import paths as cxr_paths  # machine-specific locations (see .env.example)
 import io
 from datetime import datetime
 from pathlib import Path
@@ -15,7 +16,7 @@ from PIL import Image
 
 # A Unicode TrueType font (reports contain characters such as "—" and "≥"); Helvetica,
 # which only covers Latin-1, is the fallback
-_FONT_FILES = {"": "C:/Windows/Fonts/arial.ttf", "B": "C:/Windows/Fonts/arialbd.ttf"}
+_FONT_FILES = {"": (cxr_paths.FONTS + "/arial.ttf"), "B": (cxr_paths.FONTS + "/arialbd.ttf")}
 
 _GREY = (110, 110, 110)
 _BLACK = (0, 0, 0)

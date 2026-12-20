@@ -1,3 +1,4 @@
+from medrax import paths as cxr_paths  # machine-specific locations (see .env.example)
 import argparse
 import os
 
@@ -39,7 +40,7 @@ if __name__ == "__main__":
     agent, tools_dict = initialize_agent(
         "medrax/docs/system_prompts.txt",
         tools_to_use=["DicomProcessorTool", "MedGemmaTool"],
-        model_dir="C:/Users/hari/model-weights",  # CheXagent weights (visual proof)
+        model_dir=cxr_paths.MODELS,  # CheXagent weights (visual proof)
         temp_dir="temp",
         device="cuda",
         model=model,

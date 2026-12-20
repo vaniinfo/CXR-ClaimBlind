@@ -7,6 +7,10 @@ Exports experiments/results/provisional_findings_v0.json, used by the review too
 `assess(finding, p_present)`. Not part of the frozen Evidence Engine v1.0.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import math
@@ -23,7 +27,7 @@ RESULTS = HERE / "results"
 READINGS = RESULTS / "provisional_readings.jsonl"
 EXPORT = RESULTS / "provisional_findings_v0.json"
 REPORT = RESULTS / "provisional_findings.md"
-NIH = Path("D:/datasets/chestxray14")
+NIH = Path((cxr_paths.DATA + "/chestxray14"))
 SEED = 20261009
 N_BOOT = 2000
 
@@ -65,7 +69,7 @@ def score():
         return
     from medrax.tools.xray_vqa import XRayVQATool
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     import time
     start = time.time()
     with READINGS.open("a", encoding="utf-8") as out:

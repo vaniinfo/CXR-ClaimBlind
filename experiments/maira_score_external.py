@@ -5,6 +5,10 @@ held-out labelled sets (NIH test split, Indiana, VinDr).
     python experiments/maira_score_external.py analyze   # AUC per model, paired difference, 95% CI
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import time
@@ -18,7 +22,7 @@ sys.path[:0] = [str(ROOT), str(HERE)]
 from maira_score_nih import SENTENCES, auc, sample  # noqa: E402
 
 RESULTS = HERE / "results"
-INDIANA = Path("C:/Users/hari/_workarea_/MedRAX/data/indiana_eval")
+INDIANA = Path((cxr_paths.INDIANA + "/indiana_eval"))
 SEED, N_BOOT = 20261017, 2000
 READINGS = {"Indiana": RESULTS / "maira_score_indiana.jsonl", "VinDr": RESULTS / "maira_score_vindr.jsonl"}
 REPORT = RESULTS / "maira_vs_chexagent_external.md"

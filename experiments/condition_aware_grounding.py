@@ -23,6 +23,10 @@ Outputs: experiments/results/condition_aware_grounding_nih.json (NIH only, publi
 images in logs/ (git-ignored), new time-stamped files, nothing overwritten.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import random
 import sys
@@ -37,7 +41,7 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 LOGS = ROOT / "logs"
 RESULTS = HERE / "results"
-NIH_DIR = Path("D:/datasets/chestxray14/images")
+NIH_DIR = Path((cxr_paths.DATA + "/chestxray14/images"))
 NIH_OUT = RESULTS / "condition_aware_grounding_nih.json"
 GALLERY_CACHE = LOGS / "condition_aware_grounding_gallery.json"
 SEED, N_BOOT = 20261108, 2000
@@ -306,7 +310,7 @@ def calibration_status(finding):
 def gallery_items():
     rec = json.loads((LOGS / "radiologist_requested_plus_edv_scoring_form_v26.json").read_text(encoding="utf-8"))
     from openpyxl import load_workbook
-    book = sorted(Path("D:/datasets/doctor_response").glob("doctor_responses_*.xlsx"))[-1]
+    book = sorted(Path((cxr_paths.DATA + "/doctor_response")).glob("doctor_responses_*.xlsx"))[-1]
     ws = load_workbook(book, read_only=True)["All rows"]
     head = [c.value for c in next(ws.iter_rows(max_row=1))]
     scores = {}

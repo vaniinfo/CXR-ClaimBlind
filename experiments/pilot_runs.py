@@ -6,6 +6,10 @@ logs/pilot_runs_<time>/<model>.json and skipped if already there (pass --out-dir
     python experiments/pilot_runs.py PDF --images-dir DIR [--out-dir logs/pilot_runs_<time>]
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import base64
 import io
@@ -122,7 +126,7 @@ def run_chexagent(rows):
 
     from medrax.tools.xray_vqa import XRayVQATool
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     out = {}
     for r in rows:
         report = " ".join(tool._generate_response(
@@ -151,7 +155,7 @@ def run_maira(rows):
 
     from vindr_grounding_amendment import MAIRA_REVISION
 
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

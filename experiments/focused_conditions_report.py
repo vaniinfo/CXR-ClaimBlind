@@ -24,6 +24,10 @@ new visualization help you assess this finding?" + one optional comment.
     .venv/Scripts/python.exe experiments/focused_conditions_report.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import sys
@@ -43,8 +47,8 @@ import radiologist_report_final as F  # noqa: E402
 import visualization_comparison_report as V  # noqa: E402
 
 LOGS = ROOT / "logs"
-NIH = Path("D:/datasets/chestxray14")
-HELD = Path("D:/datasets/held_out_eval_images")
+NIH = Path((cxr_paths.DATA + "/chestxray14"))
+HELD = Path((cxr_paths.DATA + "/held_out_eval_images"))
 CONDS = ("cardiomegaly", "low lung volumes", "hyperinflation", "pulmonary edema")
 ROWTYPE = {"Consider": "CheXagent only", "Missed": "Missed by both"}
 FORM_NAME = {"A": "Form A", "B": "Form B", "C": "Form C", "MIMIC-19": "19-case form"}
@@ -130,7 +134,7 @@ def restore():
                 "reference": item.get("reference", item.get("ground_truth", "")),
                 "reference_quote": item.get("reference_quote", item.get("gt_quote", "")), **img})
     # cross-check with the workbook
-    book = sorted(Path("D:/datasets/doctor_response").glob("doctor_responses_*.xlsx"))[-1]
+    book = sorted(Path((cxr_paths.DATA + "/doctor_response")).glob("doctor_responses_*.xlsx"))[-1]
     ws = load_workbook(book, read_only=True)["All rows"]
     wr = list(ws.iter_rows(values_only=True))
     H = {h: i for i, h in enumerate(wr[0])}

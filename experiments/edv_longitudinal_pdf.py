@@ -9,6 +9,10 @@ none that NIH does not label. A summary page gives the counts over all 499 pairs
     python experiments/edv_longitudinal_pdf.py [--n 20]
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import csv
 import json
@@ -48,7 +52,7 @@ LEGEND = [
 
 
 def nih_labels():
-    with open("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv", encoding="utf-8") as f:
+    with open((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"), encoding="utf-8") as f:
         return {r["Image Index"]: r for r in csv.DictReader(f)}
 
 
@@ -106,7 +110,7 @@ def main():
 
     # CheXagent's boxes on the current image for every condition in the table (location only)
     from medrax.tools.xray_vqa import XRayVQATool
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     work = Path(tempfile.mkdtemp(prefix="edv_long_pdf_", dir=ROOT / "temp"))
     meta = nih_labels()
     pdf = OnePage()

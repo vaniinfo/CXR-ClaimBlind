@@ -6,6 +6,10 @@ Written in plain language for the project team. Numbers are taken from the commi
     python experiments/build_detection_grounding_doc.py   -> logs/CheXagent_vs_MAIRA2_detection_and_grounding_<time>.docx
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import re
 import time
@@ -227,7 +231,7 @@ def partc_examples_figure(examples, path):
     from PIL import Image as PILImage
     fig, axs = plt.subplots(1, len(examples), figsize=(3.4 * len(examples), 5.2))
     for ax, (name, e) in zip(axs, examples.items()):
-        im = PILImage.open(Path("D:/datasets/chestxray14/images") / e["file"]).convert("L")
+        im = PILImage.open(Path((cxr_paths.DATA + "/chestxray14/images")) / e["file"]).convert("L")
         im.thumbnail((600, 600))
         ax.imshow(im, cmap="gray")
         ax.set_xticks([])

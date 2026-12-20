@@ -9,6 +9,10 @@ says Yes / No (labels give no location), and the comment box starts empty.
     python experiments/nih20_scoring_pdf.py --examples logs/edv_longitudinal_examples_20261020-065035.json
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import csv
 import json
@@ -50,12 +54,12 @@ def main():
 
     examples = json.loads(Path(args.examples).read_text(encoding="utf-8"))
     reports = {json.loads(x)["current"]: json.loads(x) for x in L.REPORTS.read_text(encoding="utf-8").splitlines()}
-    with open("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv", encoding="utf-8") as f:
+    with open((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"), encoding="utf-8") as f:
         meta = {r["Image Index"]: r for r in csv.DictReader(f)}
     lab = lambda im: meta[im]["Finding Labels"].replace("_", " ").replace("|", ", ")  # noqa: E731
 
     from medrax.tools.xray_vqa import XRayVQATool
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     engine = EvidenceEngine()
     work = Path(tempfile.mkdtemp(prefix="nih20_pdf_", dir=ROOT / "temp"))
 

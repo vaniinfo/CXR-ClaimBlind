@@ -2,7 +2,7 @@
 
 Model: vasandesh/pneumothorax-unet-efficientnet-b4 (Hugging Face, MIT; U-Net with EfficientNet-B4 encoder, trained on
 SIIM-ACR; card: classification AUC 0.946, segmentation Dice 0.51 on positives). Weights loaded with
-torch.load(weights_only=True) from C:/Users/hari/model-weights/siim_ptx_vasandesh (no remote code). Output: a
+torch.load(weights_only=True) from <CXR_MODEL_ROOT>/siim_ptx_vasandesh (no remote code). Output: a
 pneumothorax probability map (model-generated candidate region, not a confirmed boundary) and a classification
 probability.
 
@@ -13,6 +13,10 @@ Nothing else changes: model predictions, boxes, Evidence Engine, scores and repo
     .venv/Scripts/python.exe experiments/siim_pneumothorax_check.py cases    # every pneumothorax row of the forms
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import textwrap
@@ -27,8 +31,8 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 LOGS = ROOT / "logs"
 RESULTS = HERE / "results"
-NIH = Path("D:/datasets/chestxray14")
-WEIGHTS = Path("C:/Users/hari/model-weights/siim_ptx_vasandesh/pytorch_model.bin")
+NIH = Path((cxr_paths.DATA + "/chestxray14"))
+WEIGHTS = Path((cxr_paths.MODELS + "/siim_ptx_vasandesh/pytorch_model.bin"))
 SEED = 20261108
 _M = None
 

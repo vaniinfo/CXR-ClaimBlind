@@ -9,6 +9,10 @@ pre-registered results were known.
     python experiments/review_analyses.py   -> results/review_analyses.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import sys
@@ -31,7 +35,7 @@ C = E.CONDITIONS
 
 
 def patients():
-    with open("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv", encoding="utf-8") as f:
+    with open((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"), encoding="utf-8") as f:
         return {r["Image Index"]: r["Patient ID"] for r in csv.DictReader(f)}
 
 

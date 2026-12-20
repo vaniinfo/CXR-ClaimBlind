@@ -4,6 +4,10 @@
     .venv/Scripts/python.exe experiments/edv_change.py analyze   # -> results/edv_change.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import re
@@ -25,7 +29,7 @@ from maira_score_nih import auc  # noqa: E402
 RESULTS = HERE / "results"
 CLAIMS = RESULTS / "edv_change_claims.jsonl"
 REPORT = RESULTS / "edv_change.md"
-META = Path("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv")
+META = Path((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"))
 CONDITIONS = E.CONDITIONS
 NIH_NAME = {"pleural effusion": "Effusion", "pulmonary edema": "Edema", "pleural thickening": "Pleural_Thickening"}
 SEED, N_BOOT = 20261101, 2000

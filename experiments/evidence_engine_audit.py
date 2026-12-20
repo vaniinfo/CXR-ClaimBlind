@@ -11,6 +11,10 @@ Writes a new time-stamped report; never overwrites.
 
     .venv/Scripts/python -I experiments/evidence_engine_audit.py
 """
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import hashlib
 import json
 import math
@@ -36,7 +40,7 @@ SEED, N_BOOT = 20260927, 2000           # as in evidence_engine_d1_d2.py / evide
 STATES = ["SUPPORTING", "UNCERTAIN", "REFUTING", "INSUFFICIENT DATA"]
 REASONS = ["SUPPORTING", "WEAK_EVIDENCE", "REFUTING_NOT_EMPIRICALLY_CONFIRMED", "REFUTING", "OUTSIDE_SUPPORT",
            "FEW_DEV_POSITIVES"]
-DATA_ENTRY = Path("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv")
+DATA_ENTRY = Path((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"))
 
 
 def sha(p):
@@ -321,7 +325,7 @@ def main():
           "(each prior belongs, by design, to the same patient as its test-split current image).", ""]
     try:
         import openpyxl
-        wb = openpyxl.load_workbook(r"D:/datasets/doctor_response/doctor_responses.xlsx", read_only=True,
+        wb = openpyxl.load_workbook((cxr_paths.DATA + r"/doctor_response/doctor_responses.xlsx"), read_only=True,
                                     data_only=True)
         rows_ = list(wb["All rows"].iter_rows(values_only=True))
         H = rows_[0]

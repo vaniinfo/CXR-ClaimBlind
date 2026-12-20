@@ -8,6 +8,10 @@ the final report. One log per image in logs/flow_traces/<image>_<time>.log.
         [--ollama-model qwen3.5:latest] [--question "..."]
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import sys
 from pathlib import Path
@@ -35,7 +39,7 @@ def main():
     else:
         extractor = ChatOpenAI(model=args.ollama_model, temperature=0.7, top_p=0.95,
                                base_url="http://localhost:11434/v1", api_key="ollama")
-    chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     tool = MedGemmaTool(locator=chexagent, extractor=extractor)
 
     for image in args.images:

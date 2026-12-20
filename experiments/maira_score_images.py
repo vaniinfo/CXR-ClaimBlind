@@ -4,6 +4,10 @@ readings) for each comparison's full-resolution current image, six findings.
     python experiments/maira_score_images.py PDF --images-dir DIR --out OUT.json
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import json
 import math
@@ -31,7 +35,7 @@ def main():
 
     from vindr_grounding_amendment import MAIRA_REVISION
 
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

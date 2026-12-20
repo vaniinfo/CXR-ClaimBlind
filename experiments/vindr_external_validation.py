@@ -7,10 +7,14 @@ this machine). The engine is used unchanged from tag evidence-engine-v1.0.
     python experiments/vindr_external_validation.py run [--data DIR]       # CheXagent readings
     python experiments/vindr_external_validation.py analyze                # endpoints
 
-DIR defaults to $VINDR_DIR or D:/datasets/vindr-cxr (PhysioNet VinDr-CXR v1.0.0 layout:
+DIR defaults to $VINDR_DIR or <CXR_DATA_ROOT>/vindr-cxr (PhysioNet VinDr-CXR v1.0.0 layout:
 test/*.dicom and annotations/image_labels_test.csv).
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import hashlib
 import json
@@ -46,7 +50,7 @@ FINDINGS = list(LABELS.values())
 
 
 def data_dir(arg):
-    return Path(arg or os.environ.get("VINDR_DIR", "D:/datasets/vindr-cxr"))
+    return Path(arg or os.environ.get("VINDR_DIR", (cxr_paths.DATA + "/vindr-cxr")))
 
 
 def dicom_to_png(src: Path, dst: Path):
@@ -128,7 +132,7 @@ def run(data):
     print(f"{len(done)} readings done, {len(todo)} to go", flush=True)
     if not todo:
         return
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     started = time.time()
     with READINGS.open("a", encoding="utf-8") as out:
         for i, (r, finding) in enumerate(todo, 1):

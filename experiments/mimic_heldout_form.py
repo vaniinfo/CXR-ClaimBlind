@@ -2,7 +2,7 @@
 train the trained MedGemma), built exactly like chexpert_plus_form.py. MIMIC-CXR: PhysioNet DUA; outputs go to
 logs/ (git-ignored).
 
-Input: the 60 pairs Jay sent (D:/datasets/held_out_eval_images/subset.csv; images/images/row_NNNN/before.jpg and
+Input: the 60 pairs Jay sent (<CXR_DATA_ROOT>/held_out_eval_images/subset.csv; images/images/row_NNNN/before.jpg and
 after.jpg, row_NNNN = the NNNN-th data row of subset.csv). Candidates, fixed before any report is generated
 (report text only, the rules of chexpert_plus_pairs.py / mimic_heldout_pairs.py): patients not in the 28 MIMIC
 cases already on disk; the current report compares with the prior and states one of the six conditions without a
@@ -23,6 +23,10 @@ report states none of the six conditions (or whose MedGemma report states none o
     .venv/Scripts/python.exe experiments/mimic_heldout_form.py build 2 [suffix]        (then 3)
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import random
@@ -34,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chexpert_plus_form as F  # noqa: E402
 
-BASE = Path("D:/datasets/held_out_eval_images")
+BASE = Path((cxr_paths.DATA + "/held_out_eval_images"))
 SUBSET = BASE / "subset.csv"
 F.IMAGES = BASE / "images" / "images"
 F.INPUTS = F.LOGS / "mimic_heldout_inputs.json"

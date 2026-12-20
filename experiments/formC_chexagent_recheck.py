@@ -6,6 +6,10 @@ wordings; and CheXagent's box with its side and zone. Nothing here changes the f
     .venv/Scripts/python.exe experiments/formC_chexagent_recheck.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import sys
@@ -17,9 +21,9 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 from openpyxl import load_workbook  # noqa: E402
 
-BOOK = Path("D:/datasets/doctor_response/doctor_responses_20261106-184314.xlsx")
-IMAGES = Path("D:/datasets/held_out_eval_images/images/images")
-SUBSET = Path("D:/datasets/held_out_eval_images/subset.csv")
+BOOK = Path((cxr_paths.DATA + "/doctor_response/doctor_responses_20261106-184314.xlsx"))
+IMAGES = Path((cxr_paths.DATA + "/held_out_eval_images/images/images"))
+SUBSET = Path((cxr_paths.DATA + "/held_out_eval_images/subset.csv"))
 INPUTS = ROOT / "logs" / "mimic_heldout_inputs_2.json"
 OUT = ROOT / "logs" / "formC_chexagent_recheck.json"
 TWO = ("The first image is the prior chest X-ray and the second is the current chest X-ray. "
@@ -36,7 +40,7 @@ def main():
     sel = [r for r in rows if (r["Score: CheXagent evidence"] or 9) < 3 and (r["Score: MedGemma finding"] or 0) > 3]
     pairs = json.loads(INPUTS.read_text(encoding="utf-8"))
     sub = list(csv.DictReader(SUBSET.open(encoding="utf-8")))
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     out = []
     for r in sel:
         p = pairs[r["Case"] - 1]

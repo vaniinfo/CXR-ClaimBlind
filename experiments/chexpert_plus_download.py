@@ -1,5 +1,5 @@
 """Downloads only the listed CheXpert Plus PNGs (logs/chexpert_plus_candidates.files.txt) from Redivis, keeping
-their folder names, into D:/datasets/chexpert_plus/images/. Run it yourself: the first run asks you to log in to
+their folder names, into <CXR_DATA_ROOT>/chexpert_plus/images/. Run it yourself: the first run asks you to log in to
 Redivis in the browser (your own account; nothing is stored in this repository). Files already on disk are skipped.
 
     .venv/Scripts/python.exe experiments/chexpert_plus_download.py TABLE_REFERENCE
@@ -8,6 +8,10 @@ TABLE_REFERENCE: the reference of the PNG_train file table, copied from Redivis 
 menu > copy reference), e.g. "stanfordaimi.chexpert_plus:xxxx.png_train:yyyy".
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import sys
 from pathlib import Path
 
@@ -15,7 +19,7 @@ import redivis
 
 ROOT = Path(__file__).resolve().parents[1]
 LIST = ROOT / "logs" / "chexpert_plus_candidates.files.txt"
-DEST = Path("D:/datasets/chexpert_plus/images")
+DEST = Path((cxr_paths.DATA + "/chexpert_plus/images"))
 
 
 def main():

@@ -90,7 +90,8 @@ def flow_figure(path):
 
 
 # ------------------------------------------------------------------ 2. laterality examples
-def laterality_examples(path):
+def laterality_examples(path, max_px=700, dpi=150, extra_formats=(), interpolation=None):
+    """max_px/dpi defaults reproduce the original figure; --sharp passes higher values."""
     cases = json.loads((RESULTS / "vindr_grounding_cases.json").read_text(encoding="utf-8"))["cases"]
     rec = {}
     for model, f in (("CheXagent", "vindr_grounding_chexagent.jsonl"), ("MAIRA-2", "vindr_grounding_maira2.jsonl")):
@@ -105,12 +106,13 @@ def laterality_examples(path):
     fig, axs = plt.subplots(len(chosen), 3, figsize=(10.5, 3.7 * len(chosen)))
     for i, c in enumerate(chosen):
         im = Image.open(c["png"]).convert("L")
-        im.thumbnail((700, 700))
+        if max_px:
+            im.thumbnail((max_px, max_px), Image.LANCZOS)
         W, H = im.size
         opp = {"right": "left", "left": "right"}[c["side"]]
         for j, (cond, title) in enumerate(conds):
             ax = axs[i, j]
-            ax.imshow(im, cmap="gray")
+            ax.imshow(im, cmap="gray", vmin=0, vmax=255, interpolation=interpolation)
             ax.set_xticks([])
             ax.set_yticks([])
             for b in c["truth_boxes"]:
@@ -136,11 +138,13 @@ def laterality_examples(path):
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=10, bbox_to_anchor=(0.5, 0.0))
     fig.suptitle("Laterality conditioning in example cases (first one-sided case of each finding by image ID)",
                  fontsize=12, fontweight="bold", color=INK, x=0.02, ha="left")
-    fig.text(0.02, 0.957, "Images are shown in standard orientation: the patient's right is on the image's left. "
+    fig.text(0.02, 0.962, "Images are shown in standard orientation: the patient's right is on the image's left.\n"
                           "Boxes: all three VinDr readers (green), CheXagent (blue), MAIRA-2 (dashed orange).",
-             fontsize=9.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0.03, 1, 0.945))
-    fig.savefig(path, dpi=150)
+             fontsize=9.5, color=MUTED, va="top", linespacing=1.4)
+    fig.tight_layout(rect=(0, 0.03, 1, 0.935))
+    fig.savefig(path, dpi=dpi)
+    for ext in extra_formats:
+        fig.savefig(Path(path).with_suffix(ext), dpi=dpi)
     plt.close(fig)
     return [c["image_id"] for c in chosen]
 
@@ -285,6 +289,12 @@ def timeline_figure(path):
 
 if __name__ == "__main__":
     FIGS.mkdir(exist_ok=True)
+    if "--sharp" in sys.argv:  # new time-stamped high-resolution laterality figure only; originals untouched
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        out = FIGS / f"manuscript_laterality_examples_sharp_{stamp}.png"
+        ids = laterality_examples(out, max_px=None, dpi=300, extra_formats=(".pdf",), interpolation="antialiased")
+        print(out, out.with_suffix(".pdf"), "example cases:", ids)
+        sys.exit(0)
     flow_figure(FIGS / "manuscript_flow.png")
     ids = laterality_examples(FIGS / "manuscript_laterality_examples.png")
     calibration_figure(FIGS / "manuscript_calibration.png")

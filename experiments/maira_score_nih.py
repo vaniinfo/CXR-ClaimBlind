@@ -4,6 +4,10 @@
     python experiments/maira_score_nih.py analyze   # development split: AUC vs CheXagent p_present
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import math
 import sys
@@ -17,7 +21,7 @@ sys.path[:0] = [str(ROOT), str(HERE)]
 RESULTS = HERE / "results"
 READINGS = RESULTS / "maira_score_nih.jsonl"
 REPORT = RESULTS / "maira_score_nih.md"
-NIH = Path("D:/datasets/chestxray14/images")
+NIH = Path((cxr_paths.DATA + "/chestxray14/images"))
 SEED, N_BOOT = 20261013, 2000
 SENTENCES = {
     "cardiomegaly": ("There is cardiomegaly.", "There is no cardiomegaly."),
@@ -44,7 +48,7 @@ def make_scorer(sentences=None):
 
     from vindr_grounding_amendment import MAIRA_REVISION
 
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

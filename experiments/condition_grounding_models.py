@@ -5,7 +5,7 @@ recorded, any score, report or form. New files only (MIMIC-CXR content in logs/;
 experiments/results/). Grad-CAM / attention maps are not used. Localization is never guided by MedGemma's findings,
 its claimed side or the reference report: each model runs on the whole current image.
 
-Models (weights in C:/Users/hari/model-weights, loaded without remote code; HF revisions recorded in the output)
+Models (weights in <CXR_MODEL_ROOT>, loaded without remote code; HF revisions recorded in the output)
   ptx_vasandesh  vasandesh/pneumothorax-unet-efficientnet-b4  U-Net/EfficientNet-B4 (segmentation_models_pytorch),
                  SIIM-ACR; mask + classification; ImageNet normalization, 3 channels, 512 (zero-padded to square here).
   ptx_ianpan     ianpan/pneumothorax-cxr  EfficientNetV2-S + U-Net (reviewed unet.py loaded by path; timm encoder);
@@ -33,6 +33,10 @@ for the condition-specific models and MAIRA-2 but optimistic for CheXagent.
     .venv/Scripts/python.exe experiments/condition_grounding_models.py cases      # forms: run, stability, gallery
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import importlib.util
 import json
 import re
@@ -49,9 +53,9 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 LOGS = ROOT / "logs"
 RESULTS = HERE / "results"
-MW = Path("C:/Users/hari/model-weights")
-NIH = Path("D:/datasets/chestxray14")
-VINDR = Path("D:/datasets/vindr-cxr-kaggle-derived")
+MW = Path(cxr_paths.MODELS)
+NIH = Path((cxr_paths.DATA + "/chestxray14"))
+VINDR = Path((cxr_paths.DATA + "/vindr-cxr-kaggle-derived"))
 SEED = 20261108
 REVISIONS = {"ptx_vasandesh": "vasandesh/pneumothorax-unet-efficientnet-b4@d9a9fb73",
              "ptx_ianpan": "ianpan/pneumothorax-cxr@f00a7af5", "pna_ianpan": "ianpan/pneumonia-cxr@1ab2c071"}
@@ -338,7 +342,7 @@ def report_texts():
     import pandas as pd
     from pypdf import PdfReader
     from comparison_edv_pdf import parse_page
-    H = Path("D:/datasets/held_out_eval_images")
+    H = Path((cxr_paths.DATA + "/held_out_eval_images"))
     out = {}
     pdfs = {n: {p["title"]: p for p in (parse_page(x.extract_text()) for x in PdfReader(str(H / n)).pages)}
             for n in ("subset_comparisons_clean_filtered.pdf", "subset_comparisons_16_matched.pdf")}

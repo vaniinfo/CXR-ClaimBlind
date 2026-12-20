@@ -51,6 +51,10 @@ experiments/results are excluded; seed 20261108)
     .venv/Scripts/python.exe experiments/anatomical_measurements.py mimic    # 19 comparisons: overlays + report
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import re
 import sys
@@ -66,7 +70,7 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 LOGS = ROOT / "logs"
 RESULTS = HERE / "results"
-NIH_DIR = Path("D:/datasets/chestxray14")
+NIH_DIR = Path((cxr_paths.DATA + "/chestxray14"))
 SEED = 20261108
 TARGETS = ['Left Clavicle', 'Right Clavicle', 'Left Scapula', 'Right Scapula', 'Left Lung', 'Right Lung',
            'Left Hilus Pulmonis', 'Right Hilus Pulmonis', 'Heart', 'Aorta', 'Facies Diaphragmatica', 'Mediastinum',
@@ -494,7 +498,7 @@ def pointing_game(d, used):
 def projections():
     """Subject-level AP/PA from the held-out CSV, only when every row of that subject agrees on both images."""
     import pandas as pd
-    d = pd.read_csv("D:/datasets/held_out_eval_images/held_out_val_set.csv")
+    d = pd.read_csv((cxr_paths.DATA + "/held_out_eval_images/held_out_val_set.csv"))
     out = {}
     for sid, g in d.groupby("subject_id"):
         views = set(g.view_position_before) | set(g.view_position_after)
@@ -637,7 +641,7 @@ def mimic():
     proj = projections()
     rec = json.loads((LOGS / "radiologist_requested_plus_edv_scoring_form_v26.json").read_text(encoding="utf-8"))
     pages = {p["title"]: p for p in (parse_page(x.extract_text()) for x in PdfReader(
-        "D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf").pages)}
+        (cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf")).pages)}
     stamp = time.strftime("%Y%m%d-%H%M%S")
     data = []
     for r in rec:

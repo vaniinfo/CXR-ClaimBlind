@@ -6,6 +6,10 @@ lm_head (every vocabulary row, float32) instead of only the Yes/No rows.
     python experiments/show_top_tokens.py IMAGE [IMAGE ...] [--finding pneumonia] [--k 5]
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import sys
 from pathlib import Path
@@ -52,7 +56,7 @@ def main():
     ap.add_argument("--k", type=int, default=5)
     args = ap.parse_args()
 
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     prompt = f"Is there {args.finding}?"
     for image in args.images:
         answer, yes_no, top, shape = top_tokens(tool, image, prompt, args.k)

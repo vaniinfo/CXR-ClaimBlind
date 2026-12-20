@@ -11,6 +11,7 @@ The active trace is a module-level global (the UI serves one local user). Tools 
 current() and log only if a trace is active, so they behave the same without one.
 """
 
+from medrax import paths as cxr_paths  # machine-specific locations (see .env.example)
 import csv
 import json
 import re
@@ -21,7 +22,7 @@ from typing import Any, Dict, List, Optional
 from langchain_core.messages import HumanMessage
 
 TRACE_DIR = Path("logs/flow_traces")
-INDIANA_REPORTS = Path("C:/Users/hari/_workarea_/MedRAX/data/indiana_kaggle/indiana_reports.csv")
+INDIANA_REPORTS = Path((cxr_paths.INDIANA + "/indiana_kaggle/indiana_reports.csv"))
 # MIMIC-CXR studies: gold_report is the ground truth; the images are demo/<dicom_id>.png
 DEMO_DIR = Path(__file__).resolve().parents[2] / "demo"
 MIMIC_GOLD = DEMO_DIR / "medgemma_vs_gold.csv"

@@ -14,6 +14,10 @@ Selection (labels only, never model outputs), weighted towards the six condition
     python experiments/mixed_scoring_pdf.py   -> logs/mixed_scoring_form_A.pdf, logs/mixed_scoring_form_B.pdf
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import hashlib
 import json
 import pickle
@@ -48,7 +52,7 @@ VISUAL_PROOF = True  # prior, current, and the current X-ray with CheXagent's bo
 COLUMNS = [("medgemma", 0.23), ("chexagent", 0.18), ("change", 0.25), ("grounding", 0.13), ("comment", 0.21)]
 SIX = C.SIX
 LOGS = ROOT / "logs"
-HELD = Path("D:/datasets/held_out_eval_images")
+HELD = Path((cxr_paths.DATA + "/held_out_eval_images"))
 MIMIC_SOURCES = [  # (source PDF, saved run, CheXagent screen, saved ground-truth lookup)
     (HELD / "subset_comparisons_clean_filtered.pdf", LOGS / "radiologist_requested_plus_edv_scoring_form_v9.json",
      LOGS / "chexagent_screen_20261011-065557.json", LOGS / "chexagent_screen_20261011-065557_three_way.json"),
@@ -145,7 +149,7 @@ def main():
     jl = lambda path: {json.loads(x)["current"]: json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()}  # noqa: E731
     chex, reports, labs = jl(L.CHEX_A), jl(T.REPORTS), jl(T.LABELS)  # the team's trained MedGemma
     import csv
-    with open("D:/datasets/chestxray14/Data_Entry_2017_v2020.csv", encoding="utf-8") as f:
+    with open((cxr_paths.DATA + "/chestxray14/Data_Entry_2017_v2020.csv"), encoding="utf-8") as f:
         meta = {r["Image Index"]: r for r in csv.DictReader(f)}
     lab = lambda im: meta[im]["Finding Labels"].replace("_", " ").replace("|", ", ")  # noqa: E731
 
@@ -218,7 +222,7 @@ def main():
     unload_ollama("qwen3.8-edv:latest")
     if VISUAL_PROOF:
         from medrax.tools.xray_vqa import XRayVQATool
-        chexagent = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+        chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     for s, cases in forms.items():
         work = Path(tempfile.mkdtemp(prefix=f"mixed_{s}_", dir=ROOT / "temp"))
         drawer = SimpleNamespace(temp_dir=work)

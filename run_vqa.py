@@ -1,3 +1,4 @@
+from medrax import paths as cxr_paths  # machine-specific locations (see .env.example)
 import argparse
 import os
 
@@ -49,7 +50,7 @@ if __name__ == "__main__":
     agent, tools_dict = initialize_agent(
         "medrax/docs/system_prompts.txt",
         tools_to_use=["ImageVisualizerTool", "DicomProcessorTool", "XRayVQATool"],
-        model_dir="C:/Users/hari/model-weights",  # Change this to the path of the model weights
+        model_dir=cxr_paths.MODELS,  # Change this to the path of the model weights
         temp_dir="temp",
         device="cuda",
         model=model,

@@ -135,7 +135,8 @@ def overview_figure(path):
     plt.close(fig)
 
 
-def conditioning_figure(path):
+def conditioning_figure(path, dpi=170, extra_formats=()):
+    """dpi default reproduces the original; --sharp-fig2 writes a time-stamped 300-dpi PNG + vector PDF."""
     data = {"CheXagent": {"bt": 99, "bw": 14, "ct": 100, "cw": 86}, "MAIRA-2": {"bt": 54, "bw": 41, "ct": 99, "cw": 99}}
     keys = ["bt", "bw", "ct", "cw"]
     labels = ["Side-free:\ntrue side", "Side-free:\nopposite side", "Prompt names\ntrue side", "Prompt names\nopposite side"]
@@ -155,7 +156,9 @@ def conditioning_figure(path):
     fig.text(0.02, 0.875, "153 one-sided VinDr-CXR findings (pre-registered). A box crossing the midline counts for "
                           "both sides, so the side-free columns can overlap.", fontsize=9.5, color="#52514e")
     fig.tight_layout(rect=(0, 0, 1, 0.85))
-    fig.savefig(path, dpi=170)
+    fig.savefig(path, dpi=dpi)
+    for ext in extra_formats:
+        fig.savefig(Path(path).with_suffix(ext), dpi=dpi)
     plt.close(fig)
 
 
@@ -1196,4 +1199,16 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--sharp-fig2" in sys.argv:  # only the laterality bar chart; nothing else is rebuilt or overwritten
+        out = ROOT / "experiments" / "results" / "figures" / f"manuscript_fig2_laterality_sharp_{time.strftime('%Y%m%d-%H%M%S')}.png"
+        conditioning_figure(out, dpi=300, extra_formats=(".pdf",))
+        print(out, out.with_suffix(".pdf"))
+    elif "--sharp-fig3" in sys.argv:  # only the presence-AUC chart; label column widened so counts clear the intervals
+        import model_charts as MC
+        figs = ROOT / "experiments" / "results" / "figures"
+        name = f"manuscript_fig3_presence_auc_sharp_{time.strftime('%Y%m%d-%H%M%S')}.png"
+        MC.chart_external(figs, "maira_vs_chexagent_all_conditions.md", name, scale=0.62,
+                          dpi=300, extra_formats=(".pdf",), xmin=0.0)
+        print(figs / name, (figs / name).with_suffix(".pdf"))
+    else:
+        main()

@@ -28,6 +28,10 @@ Visualization B
     .venv/Scripts/python.exe experiments/visualization_comparison_report.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import re
@@ -93,7 +97,7 @@ def restore_scores(v26_by_image):
                         "condition": validated_name(item["finding"]) or item["finding"], "name": item["name"],
                         "scores": sc, "comment": get("comment")})
     # cross-check against the workbook
-    book = sorted(Path("D:/datasets/doctor_response").glob("doctor_responses_*.xlsx"))[-1]
+    book = sorted(Path((cxr_paths.DATA + "/doctor_response")).glob("doctor_responses_*.xlsx"))[-1]
     ws = load_workbook(book, read_only=True)["All rows"]
     rows = list(ws.iter_rows(values_only=True))
     H = {h: i for i, h in enumerate(rows[0])}
@@ -260,7 +264,7 @@ def main():
     QC = json.loads(F.QC_FILE.read_text(encoding="utf-8"))
     maira = json.loads((LOGS / "mimic19_maira2_grounding.json").read_text(encoding="utf-8"))
     pages = {p["title"]: p for p in (parse_page(x.extract_text()) for x in PdfReader(
-        "D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf").pages)}
+        (cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf")).pages)}
     data = [F.load_case(rec[c], N["rot_limit"], proj_csv) for c in CASES]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = LOGS / f"visualization_comparison_report_{stamp}.pdf"

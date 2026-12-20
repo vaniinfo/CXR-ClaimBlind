@@ -10,6 +10,10 @@ MIMIC-CXR text and images: PhysioNet DUA. Outputs go to logs/ (git-ignored).
     .venv/Scripts/python.exe -I experiments/mimic_heldout_pairs.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import random
@@ -20,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chexpert_plus_pairs import COMPARES, TERMS, stated  # noqa: E402
 
-BASE = Path("D:/datasets/held_out_eval_images")
+BASE = Path((cxr_paths.DATA + "/held_out_eval_images"))
 CSV = BASE / "held_out_val_set.csv"
 OUT = Path(__file__).resolve().parents[1] / "logs" / "mimic_heldout_candidates.json"
 SEED, N = 20261102, 30

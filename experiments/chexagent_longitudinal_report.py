@@ -8,6 +8,10 @@ about 2,061 input tokens, slightly over CheXagent's 2,048 design length.
     python experiments/chexagent_longitudinal_report.py PDF --images-dir DIR --out OUT.json
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import argparse
 import json
 import sys
@@ -39,7 +43,7 @@ def main():
 
         from medrax.tools.xray_vqa import XRayVQATool
 
-        tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+        tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
         reports = {}
         for p in PdfReader(args.pdf).pages:
             page = parse_page(p.extract_text())

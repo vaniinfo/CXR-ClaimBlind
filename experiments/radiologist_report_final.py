@@ -25,6 +25,10 @@ Display rules
     .venv/Scripts/python.exe experiments/radiologist_report_final.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import textwrap
@@ -194,7 +198,7 @@ def main():
     rec = {int(r["title"].split()[1]): r for r in json.loads(
         (LOGS / "radiologist_requested_plus_edv_scoring_form_v26.json").read_text(encoding="utf-8"))}
     pages = {p["title"]: p for p in (parse_page(x.extract_text()) for x in PdfReader(
-        "D:/datasets/held_out_eval_images/subset_comparisons_clean_filtered.pdf").pages)}
+        (cxr_paths.DATA + "/held_out_eval_images/subset_comparisons_clean_filtered.pdf")).pages)}
     data = [load_case(rec[c], N["rot_limit"], proj_csv) for c in CASES]
     QC = manual_qc(data)
     stamp = time.strftime("%Y%m%d-%H%M%S")

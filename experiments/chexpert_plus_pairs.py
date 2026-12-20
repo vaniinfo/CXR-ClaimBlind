@@ -14,6 +14,10 @@ Rules, fixed before any image is downloaded:
     .venv/Scripts/python.exe -I experiments/chexpert_plus_pairs.py
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import random
 import re
@@ -22,7 +26,7 @@ from pathlib import Path
 
 import pandas as pd
 
-CSV = Path("D:/datasets/chexpert_plus/df_chexpert_plus_240401.csv")
+CSV = Path((cxr_paths.DATA + "/chexpert_plus/df_chexpert_plus_240401.csv"))
 OUT = Path(__file__).resolve().parents[1] / "logs" / "chexpert_plus_candidates.json"
 SEED, N = 20261102, 30
 TERMS = {

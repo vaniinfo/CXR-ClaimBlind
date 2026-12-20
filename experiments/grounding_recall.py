@@ -5,6 +5,10 @@
     python experiments/grounding_recall.py analyze     # -> results/grounding_recall.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import csv
 import json
 import math
@@ -17,8 +21,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
 RESULTS = HERE / "results"
-NIH_DIR = Path("D:/datasets/chestxray14/images")
-BOXES = Path("D:/datasets/chestxray14/BBox_List_2017.csv")
+NIH_DIR = Path((cxr_paths.DATA + "/chestxray14/images"))
+BOXES = Path((cxr_paths.DATA + "/chestxray14/BBox_List_2017.csv"))
 OUT = {"CheXagent": RESULTS / "grounding_chexagent.jsonl", "MAIRA-2": RESULTS / "grounding_maira2.jsonl"}
 REPORT = RESULTS / "grounding_recall.md"
 PHRASE = {"Atelectasis": "atelectasis", "Effusion": "pleural effusion", "Cardiomegaly": "cardiomegaly",
@@ -60,7 +64,7 @@ def run(model, locate):
 
 def chexagent():
     from medrax.tools.xray_vqa import XRayVQATool
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
 
     def locate(path, phrase):
         r = tool.locate_findings(path, [phrase])[0][0]
@@ -74,7 +78,7 @@ def maira():
     from transformers import AutoModelForCausalLM, AutoProcessor
 
     from vindr_grounding_amendment import MAIRA_REVISION
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)

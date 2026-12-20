@@ -9,6 +9,10 @@ Amendment A2: stage 1 = a fixed random 500 of the 1,500 test images (stage_files
 analysis on the 3-level report scores.
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import math
 import random
@@ -63,7 +67,7 @@ def maira(files=None, path=None):
     print(f"MAIRA-2: {len(todo)} to go", flush=True)
     if not todo:
         return
-    kw = dict(cache_dir="C:/Users/hari/model-weights", trust_remote_code=True, revision=MAIRA_REVISION)
+    kw = dict(cache_dir=cxr_paths.MODELS, trust_remote_code=True, revision=MAIRA_REVISION)
     model = AutoModelForCausalLM.from_pretrained("microsoft/maira-2", device_map="cuda", torch_dtype=torch.bfloat16,
                                                  **kw).eval()
     proc = AutoProcessor.from_pretrained("microsoft/maira-2", **kw)
@@ -90,7 +94,7 @@ def chexagent(files=None, path=None):
     print(f"CheXagent: {len(todo)} to go", flush=True)
     if not todo:
         return
-    tool = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    tool = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     start = time.time()
     with path.open("a", encoding="utf-8") as out:
         for n, f in enumerate(todo, 1):

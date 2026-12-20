@@ -8,6 +8,10 @@ Evidence Engine setting, prediction, box or radiologist score; boxes are never m
 Outputs: logs/grounding_root_cause_*.json / .pdf / .md (MIMIC-CXR images; git-ignored).
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import sys
 import time
@@ -38,7 +42,7 @@ def run():
     from medrax.tools.xray_vqa import XRayVQATool
     from mimic19_grounding_compare import items, phrase
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
-    t = XRayVQATool(cache_dir="C:/Users/hari/model-weights", device="cuda", temp_dir="temp")
+    t = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")
     work = ROOT / "temp" / "rootcause"
     work.mkdir(parents=True, exist_ok=True)
 
