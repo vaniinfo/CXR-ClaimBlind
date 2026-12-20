@@ -1,0 +1,16 @@
+CXR-ClaimBlind
+Copyright 2026 The CXR-ClaimBlind authors [TODO: author names]
+
+This product includes software from MedRAX (https://github.com/bowang-lab/MedRAX),
+licensed under the Apache License, Version 2.0.
+MedRAX: Medical Reasoning Agent for Chest X-ray, by Adibvafa Fallahpour,
+Jun Ma, Alif Munim, Hongwei Lyu and Bo Wang (ICML 2025).
+
+Files inherited from MedRAX have been modified for this project, beginning in
+September 2026. Changes include the Evidence Engine (medrax/evidence/), changes
+to the model tools (medrax/tools/), and the experiment, analysis and manuscript
+scripts under experiments/. The full history of changes is recorded in this
+repository's git log.
+
+The models used by this software (including CheXagent, MAIRA-2 and MedGemma)
+are not included and are subject to their own licenses and terms of use.
