@@ -193,3 +193,11 @@ medrax/Anonymized_Reports.zip
 .claude/
 CLAUDE.md
 medrax/CLAUDE.md
+
+# ---- Keys and secrets (never commit; keep keys in .env) ----
+.env.*
+!.env.example
+*.pem
+*.key
+.huggingface/
+stored_tokens

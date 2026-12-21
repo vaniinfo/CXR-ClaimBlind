@@ -6,9 +6,6 @@ This repository contains the code, protocols and analysis scripts for a research
 radiograph reports. The study asks whether a second model can check the findings in a generated report using
 evidence from the image, without being shown the claim it is checking.
 
-> **Status:** research code for a manuscript in preparation. Results have not been peer reviewed. This software is
-> not a medical device and must not be used for clinical decisions.
-
 ## Quick start: run the pipeline on one radiograph
 
 Most users will want to start here. A single notebook runs one chest radiograph through the whole framework and
@@ -38,11 +35,41 @@ prior) through every step:
 4. the Evidence Engine assigns evidence states, and the notebook prints an evidence-annotated report with Agree /
    Not agree / Consider flags.
 
+**Why a language model is the preferred reader.** Step 2 sounds simple, but radiology reports say the same thing
+in many ways, and the reader decides which claims CheXagent is asked to check. A rule-based reader matches fixed
+word lists and negation phrases ("no", "without", "resolved"). It works well on plain sentences, but it has known
+gaps that we saw in our own reports:
+
+- **Vague wording.** Reports often describe an "opacity" or "increased density" without naming a condition. A
+  language model reads the context and can tell when an opacity is being described as consolidation or infiltrate.
+  The rule reader cannot, so it misses these. In our comparison this was the main source of disagreement. On one
+  test set, the language model's consolidation labels separated positive from negative images better (AUC 0.669 vs
+  0.556, 17 positive images), but on a larger confirmation set the two readers did the same (0.510 vs 0.512). So
+  the gap is real in the text, but its effect on results was small and not consistent.
+- **Uncertainty that spills over.** In "the right lung appears partially collapsed (atelectatic) with a possible
+  pleural effusion", the word "possible" refers to the effusion only. The rule reader also marked the atelectasis
+  as possible, because it applies a hedge to the whole clause.
+- **Report layout.** A rule that skipped the "Prior chest X-ray:" section of a report also skipped whole reports
+  that began with a "Comparison ... to prior chest X-ray:" heading. We found and fixed this on the test set, but
+  any new report style (for example, a new MedGemma version that writes FINDINGS / IMPRESSION sections) can break
+  rules that were written for an older style.
+- **Fixed vocabulary.** The rule reader only knows the 13 study conditions and the synonyms we listed. A language
+  model can list any finding the report states, such as subcutaneous emphysema, hemothorax, or a misplaced line.
+
+A language model has its own risks. It can misread a sentence or invent a finding. For that reason, the reader
+used for the study's analyses (`ground_truth_locations` in
+[`experiments/comparison_edv_pdf.py`](experiments/comparison_edv_pdf.py)) must quote the report sentence behind each
+finding, and a finding whose quote is not in the report is rejected. The notebook's quicker language-model path
+(`MedGemmaTool._extract_findings`) does not have this quote check. Use the rule-based reader when Ollama is not
+available or for a quick check, and the quote-checked language-model reader for anything you plan to report.
+
 **Before the first run**
 
 - A CUDA GPU with about 10 GB free.
 - `.env` filled in (see the install step above). The default demo images are read from `CXR_DATA_ROOT`, and
-  `CXR_MEDGEMMA_TRAINED` must point to the fine-tuned MedGemma weights.
+  `CXR_MEDGEMMA_TRAINED` must point to the fine-tuned MedGemma weights. The weights are in the team's Hugging Face
+  repository, [vaniinfoorg/medgemma_trained](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main)
+  (fine-tuned by team member Jay; access on request).
 - Both environments installed: `.venv` runs the notebook, and `.venv-medgemma` writes the report. See
   [`docs/RUNNING.md`](docs/RUNNING.md).
 - Jupyter in `.venv`:
@@ -57,6 +84,10 @@ prior) through every step:
   conditions only. In an exploratory comparison
   ([`experiments/rule_reader_eval.py`](experiments/rule_reader_eval.py)) it agreed with the study's LLM reader on
   99.2% to 99.9% of presence decisions, but read vague "opacity" descriptions as consolidation less often.
+- **Optional, GPT reader:** an OpenAI GPT model can read the report instead of a local model. Set
+  `READER_MODEL = "openai:<model name>"` in the notebook and put `OPENAI_API_KEY` in `.env`. It uses the same prompt
+  as the local reader. The GPT reader was not used in the study, so its findings are not directly comparable with
+  the study's results.
 
 **Run it**
 
@@ -82,8 +113,7 @@ public NIH ChestX-ray14 prior-current pairs.
 
 **Notes:**
 
-- The study's radiologist forms used a different reader (`qwen3.8-edv`), so extracted findings can differ with
-  either reader.
+- Different readers can extract slightly different findings from the same report.
 - The EDV step scores the current image only.
 - Interval-change statements are not checked.
 
@@ -143,8 +173,8 @@ dataset from its provider under its own terms:
 | MIMIC-CXR | PhysioNet credentialed access and data use agreement |
 
 MIMIC-CXR material, and the team's fine-tuned MedGemma model derived from it, are shared only with credentialed users
-and are not distributed here. Outputs that could contain restricted material stay in the git-ignored `logs/` and
-`experiments/results/` folders.
+and are not distributed in this repository (the model is in a private Hugging Face repository; see below). Outputs
+that could contain restricted material stay in the git-ignored `logs/` and `experiments/results/` folders.
 
 
 ## Full setup and reproducing the study
@@ -153,6 +183,14 @@ Step-by-step instructions for every stage of the study (environments, dataset la
 frozen files) are in [`docs/RUNNING.md`](docs/RUNNING.md).
 
 The models (CheXagent-2-3b, MAIRA-2, MedGemma 1.5 4B) are downloaded from Hugging Face on first use and need a GPU.
+The team's fine-tuned MedGemma is in
+[vaniinfoorg/medgemma_trained](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main). The study's results
+used revision `e346cb1`. The latest revision on `main` (`c1639f9`, a GRPO-trained version uploaded on 2026-12-20) is
+a newer model and is not the one behind the reported results. To reproduce the study, download that revision:
+
+```bash
+hf download vaniinfoorg/medgemma_trained --revision e346cb15bd150731d92a91a8a73f7c8da24d350a --local-dir <folder>
+```
 Exact model revisions, prompts and software versions are recorded in the protocol files and in the manuscript's
 supplementary materials. The study ran on a single NVIDIA RTX 3090 (24 GB).
 
