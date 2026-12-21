@@ -6,6 +6,13 @@ This repository contains the code, protocols and analysis scripts for a research
 radiograph reports. The study asks whether a second model can check the findings in a generated report using
 evidence from the image, without being shown the claim it is checking.
 
+<p align="center">
+  <img src="docs/overview.png" alt="Overall flow: (A) MedGemma writes a longitudinal report from the prior and current chest X-rays and clinical notes; (B) CheXagent collects claim-blinded evidence, checking each reported condition (EDV) and screening the X-rays for all conditions (IXA); (C) the presence scores are compared with condition-specific support cut-offs to flag findings as Agree, Not agree or Consider; (D) a radiologist reviews the consolidated report." width="620">
+</p>
+
+<p align="center"><em>Overall flow of the framework: (A) longitudinal report generation, (B) claim-blinded evidence
+collection, (C) calibrated evidence assessment, and (D) radiologist evaluation.</em></p>
+
 ## Quick start: run the pipeline on one radiograph
 
 Most users will want to start here. A single notebook runs one chest radiograph through the whole framework and
