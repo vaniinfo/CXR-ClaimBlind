@@ -198,6 +198,13 @@ a newer model and is not the one behind the reported results. To reproduce the s
 ```bash
 hf download vaniinfoorg/medgemma_trained --revision e346cb15bd150731d92a91a8a73f7c8da24d350a --local-dir <folder>
 ```
+
+**Rerun the NIH analysis with the latest fine-tuned MedGemma.** [`experiments/edv_latest.py`](experiments/edv_latest.py)
+repeats the study's 499-pair NIH analysis with revision `c1639f9`, using the study's own code unchanged. It reports
+how often the model uses comparison language, its finding-presence AUC, and how much CheXagent's claim-blinded
+evidence adds. It takes about 2.5 hours on one GPU. Setup, the four commands and the results to check against are in
+[`docs/RUNNING.md`](docs/RUNNING.md), Stage 8.
+
 Exact model revisions, prompts and software versions are recorded in the protocol files and in the manuscript's
 supplementary materials. The study ran on a single NVIDIA RTX 3090 (24 GB).
 

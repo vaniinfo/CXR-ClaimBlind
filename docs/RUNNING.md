@@ -141,6 +141,65 @@ Ratings of 3 to 5 count as correct and 1 to 2 as incorrect (see the manuscript's
 
 The traceability check should report 172 of 172 entries passing.
 
+### Stage 8. Rerun the NIH analysis with the latest fine-tuned MedGemma
+
+This repeats the study's 499-pair NIH analysis (Stage 5, `edv_trained.py`) with the latest fine-tuned MedGemma, using
+the study's own code unchanged. It answers: how often does the model use comparison language, how well do its
+reports detect findings (mean AUC), and how much does adding CheXagent's claim-blinded evidence help? Outputs go to a
+new folder; the saved study results are never changed.
+
+**What you need**
+
+1. Both environments (Section 1), a CUDA GPU with about 10 GB free, and Ollama running with the reader model
+   (`CXR_READER_MODEL`, default `qwen4:latest`).
+2. NIH ChestX-ray14 images in `<CXR_DATA_ROOT>/chestxray14/images` (the 499 pairs use about 1,000 of them).
+3. The latest fine-tuned MedGemma (private Hugging Face repository; ask for access):
+
+   ```bash
+   hf auth login
+   hf download vaniinfoorg/medgemma_trained --revision c1639f97cb7a532968fdb37b12e17eff349a4cd7 --local-dir <folder> \
+     --include "model-0000*-of-00002.safetensors" "model.safetensors.index.json" "config.json" \
+       "generation_config.json" "preprocessor_config.json" "processor_config.json" "chat_template.jinja" \
+       "tokenizer.json" "tokenizer.model" "tokenizer_config.json" "special_tokens_map.json" "added_tokens.json"
+   ```
+
+   This downloads only the 13 files of the merged model (about 8.6 GB). The repository also holds training leftovers
+   (an adapter, optimizer state, a zip) that are not needed; keep them out of the folder, because an
+   `adapter_config.json` there could make the loader treat the folder as an adapter. Then set
+   `CXR_MEDGEMMA_LATEST=<folder>` in `.env`.
+4. The saved study inputs (14 files, about 3 MB, all derived from the public NIH data): ask the project lead for
+   `edv_latest_inputs_<date>.zip` and unzip it into `experiments/results/`. `MANIFEST_sha256.txt` inside lists a
+   checksum for each file. The files are: the 499 pairs, the base model's reports, CheXagent and MAIRA-2 scores, the
+   NIH labels and the development/test split.
+
+**Run** (each step can be stopped and restarted; it skips pairs already done)
+
+```bash
+.venv-medgemma/Scripts/python experiments/edv_latest.py generate    # ~30 min GPU: 499 reports
+.venv/Scripts/python experiments/edv_latest.py read                 # ~55 min: read the new reports (Ollama)
+.venv/Scripts/python experiments/edv_latest.py read_base            # ~55 min: read the base model's reports, same reader
+.venv/Scripts/python experiments/edv_latest.py analyze              # a few minutes: AUCs with 2,000 bootstrap samples
+```
+
+On Linux or macOS use `.venv-medgemma/bin/python` and `.venv/bin/python`.
+
+**Output** in `experiments/results/edv_latest_c1639f9/`: `reports.jsonl`, `labels.jsonl`,
+`base_labels_<reader>.jsonl`, `run_info.json` (model folder, revision, reader) and a time-stamped
+`edv_latest_<time>.md` with all results.
+
+**Check your run.** Report generation uses greedy decoding, so the 499 reports should match ours word for word on
+the same GPU type (small differences are possible on other hardware). Our run (2026-12-21, RTX 3090, reader
+`qwen4:latest`) gave:
+
+| Measure | Latest MedGemma | Base MedGemma |
+|---|---|---|
+| Reports with comparison language | 366 of 499 (73.3%) | 3 of 499 (0.6%) |
+| Mean AUC, report alone | 0.568 | 0.551 |
+| Mean AUC, report + CheXagent (A) | 0.831 | 0.835 |
+| Identical "no acute disease" report | 102 of 499 | |
+
+If you use a different reader model, the AUCs can differ slightly; the reader is recorded in `run_info.json`.
+
 ## 5. Results from the original run
 
 Regenerating everything takes many GPU hours, and frozen files must not be re-fitted. To check or extend the analysis,
