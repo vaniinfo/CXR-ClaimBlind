@@ -148,7 +148,20 @@ the study's own code unchanged. It answers: how often does the model use compari
 reports detect findings (mean AUC), and how much does adding CheXagent's claim-blinded evidence help? Outputs go to a
 new folder; the saved study results are never changed.
 
-**What you need**
+**Quick path: no GPU and no Ollama.** If you only want the results tables, you do not need a GPU, Ollama or the
+model weights. Ask the project lead for `edv_latest_outputs_<date>.zip`, which holds our saved reports and reader
+outputs for all three MedGemma versions. Unzip it into `experiments/results/edv_latest_c1639f9/`, unzip the inputs zip
+(item 4 below) into `experiments/results/`, set up the main environment (`.venv`, Section 1), and run:
+
+```bash
+.venv/Scripts/python experiments/edv_latest.py analyze              # latest vs base MedGemma
+.venv/Scripts/python experiments/edv_latest.py compare              # base vs old fine-tuned vs latest fine-tuned
+```
+
+These two steps only read saved files. Your numbers should match ours exactly. The full path below is needed only to
+regenerate the reports or to check the reading step.
+
+**What you need for the full path**
 
 1. Both environments (Section 1), a CUDA GPU with about 10 GB free, and Ollama running with the reader model
    (`CXR_READER_MODEL`, default `qwen4:latest`).
@@ -167,10 +180,11 @@ new folder; the saved study results are never changed.
    (an adapter, optimizer state, a zip) that are not needed; keep them out of the folder, because an
    `adapter_config.json` there could make the loader treat the folder as an adapter. Then set
    `CXR_MEDGEMMA_LATEST=<folder>` in `.env`.
-4. The saved study inputs (14 files, about 3 MB, all derived from the public NIH data): ask the project lead for
-   `edv_latest_inputs_<date>.zip` and unzip it into `experiments/results/`. `MANIFEST_sha256.txt` inside lists a
-   checksum for each file. The files are: the 499 pairs, the base model's reports, CheXagent and MAIRA-2 scores, the
-   NIH labels and the development/test split.
+4. The saved study inputs (15 files, about 3 MB, all derived from the public NIH data): ask the project lead for
+   `edv_latest_inputs_<date>_v2.zip` and unzip it into `experiments/results/`. `MANIFEST_sha256.txt` inside lists a
+   checksum for each file. The files are: the 499 pairs, the base model's reports, the old fine-tuned model's reports
+   (`edv_trained_reports.jsonl`, October model e346cb1), CheXagent and MAIRA-2 scores, the NIH labels and the
+   development/test split.
 
 **Run** (each step can be stopped and restarted; it skips pairs already done)
 
@@ -181,11 +195,24 @@ new folder; the saved study results are never changed.
 .venv/Scripts/python experiments/edv_latest.py analyze              # a few minutes: AUCs with 2,000 bootstrap samples
 ```
 
+**Optional: compare all three MedGemma versions.** These two steps put the base Google MedGemma, the old fine-tuned
+model and the latest fine-tuned model side by side on the same 499 pairs. All three sets of reports are read by the
+same reader, so differences come from the reports and not from the reader. They need the `generate`, `read` and
+`read_base` steps above first. The old model's reports come from the inputs zip; it is not rerun.
+
+```bash
+.venv/Scripts/python experiments/edv_latest.py read_old             # ~55 min: read the old fine-tuned reports (Ollama)
+.venv/Scripts/python experiments/edv_latest.py compare              # a few minutes: three-way table
+```
+
 On Linux or macOS use `.venv-medgemma/bin/python` and `.venv/bin/python`.
 
 **Output** in `experiments/results/edv_latest_c1639f9/`: `reports.jsonl`, `labels.jsonl`,
 `base_labels_<reader>.jsonl`, `run_info.json` (model folder, revision, reader) and a time-stamped
-`edv_latest_<time>.md` with all results.
+`edv_latest_<time>.md` with all results. The optional steps add `old_finetuned_labels_<reader>.jsonl` and a
+time-stamped `compare_base_old_new_<time>.md`. It covers report style (comparison language, explicit change words,
+repeated identical reports, length), mean AUC with and without CheXagent, paired differences with 95% confidence
+intervals, and AUC for each condition.
 
 **Check your run.** Report generation uses greedy decoding, so the 499 reports should match ours word for word on
 the same GPU type (small differences are possible on other hardware). Our run (2026-12-21, RTX 3090, reader
