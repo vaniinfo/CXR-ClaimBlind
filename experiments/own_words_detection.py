@@ -107,7 +107,7 @@ def chexagent(files=None, path=None):
 
 def read(reports=None, labels=None):
     from comparison_edv_pdf import NOT_IN_GT, ground_truth_locations, make_extractor
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     labels = labels or LABELS
     have = done(labels, ("model", "file"))
     todo = [(m, json.loads(l)) for m, path in (reports or REPORTS).items() for l in path.read_text(encoding="utf-8").splitlines()]

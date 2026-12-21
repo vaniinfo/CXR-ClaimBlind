@@ -57,7 +57,7 @@ def cases():
 def run(cs):
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
     from comparison_edv_pdf import make_extractor
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     for c in cs:
         r = cache.setdefault(c["current"], {})
         for key, text in (("truth_claims", c["truth"]), ("medgemma_claims", c["generated"])):
@@ -65,7 +65,7 @@ def run(cs):
                 r[key] = {k: list(v) for k, v in X.read_claims(extractor, text, CONDITIONS, not_mentioned=True).items()}
                 CACHE.write_text(json.dumps(cache, indent=1), encoding="utf-8")
         print(f"read {c['title']}", flush=True)
-    M.unload_ollama("qwen3.8-edv:latest")
+    M.unload_ollama(cxr_paths.READER_MODEL)
     tool = None
     for c in cs:
         r = cache[c["current"]]

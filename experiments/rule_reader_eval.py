@@ -91,7 +91,7 @@ def main(which):
     d = np.array([mean_auc("rule", b) - mean_auc("llm", b) for b in boots])
     L += ["", f"## Report-only AUC against NIH labels (mean over {len(main_c)} conditions with >= 10 positives)", "",
           "| reader | mean AUC |", "|---|---|",
-          f"| LLM reader (qwen3.8-edv, stored) | {mean_auc('llm', full):.3f} |",
+          f"| LLM reader (stored labels) | {mean_auc('llm', full):.3f} |",
           f"| rule-based reader | {mean_auc('rule', full):.3f} |", "",
           f"Difference (rules minus LLM): {mean_auc('rule', full) - mean_auc('llm', full):+.3f} "
           f"(95% CI {np.percentile(d, 2.5):+.3f} to {np.percentile(d, 97.5):+.3f}).", "",

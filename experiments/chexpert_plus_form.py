@@ -132,7 +132,7 @@ def build():
     conditions = E.CONDITIONS
 
     # ---- phase 1: the local reader (Qwen): MedGemma's findings, the radiologist's findings, change wording, template
-    extractor = C.make_extractor("qwen3.8-edv:latest")
+    extractor = C.make_extractor(cxr_paths.READER_MODEL)
     chosen = []
     for p in pairs:
         if len(chosen) == N:
@@ -165,7 +165,7 @@ def build():
             save()
         chosen.append((p, page, stated))
         print(f"prepared {page['title']}: {p['current']}", flush=True)
-    unload_ollama("qwen3.8-edv:latest")
+    unload_ollama(cxr_paths.READER_MODEL)
 
     # ---- phase 2: CheXagent (single-image presence query, boxes) and the PDF
     from medrax.tools.xray_vqa import XRayVQATool

@@ -66,7 +66,7 @@ def main():
     ap.add_argument("pdf")
     ap.add_argument("--images-dir", required=True)
     ap.add_argument("--review-json", required=True, help="review run whose extracted MedGemma findings are used")
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
 
     from medrax.tools.xray_vqa import XRayVQATool

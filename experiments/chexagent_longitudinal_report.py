@@ -33,7 +33,7 @@ def main():
     ap.add_argument("pdf")
     ap.add_argument("--images-dir", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
     out = Path(args.out)
     data = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}

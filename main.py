@@ -29,9 +29,9 @@ def get_director(name, ollama_model=None):
     Args:
         name (str): "gpt-4o" or "qwen"
         ollama_model (str, optional): Ollama model tag for "qwen". Defaults to the
-            OLLAMA_MODEL env var, then "qwen3.8:latest" (27B, ~16 GB; fits on a 24 GB GPU
-            next to CheXagent loaded in bf16). Also used as the EDV validator, where the
-            smaller qwen3-vl:8b invented findings on a normal film.
+            OLLAMA_MODEL env var, then "qwen4:latest" (the latest local Qwen).
+            Also used as the EDV validator, where the smaller qwen3-vl:8b invented
+            findings on a normal film.
 
     Returns:
         Tuple[str, dict]: Model name and openai_kwargs for initialize_agent
@@ -45,7 +45,7 @@ def get_director(name, ollama_model=None):
         return "gpt-4o", openai_kwargs
 
     if name == "qwen":
-        model = ollama_model or os.getenv("OLLAMA_MODEL", "qwen3.8:latest")
+        model = ollama_model or os.getenv("OLLAMA_MODEL", "qwen4:latest")
         openai_kwargs = {
             "base_url": os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
             "api_key": "ollama",  # Ollama ignores the key, but the client requires one

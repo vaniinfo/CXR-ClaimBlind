@@ -1259,7 +1259,38 @@ def add_maira(rec):
     print(f"  MAIRA-2: {({f: v['location'] for f, v in maira.items()})}", flush=True)
 
 
+OPENAI_PREFIX = "openai:"  # e.g. "openai:<model name>": the OpenAI API instead of a local Ollama model
+
+
+def is_external_reader(model):
+    """True if this reader runs on the OpenAI API rather than local Ollama."""
+    return model.startswith(OPENAI_PREFIX)
+
+
+class _OpenAIReader:
+    """OpenAI reader with temperature 0 where the model allows it. Some newer models accept only their default
+    temperature; on that error the reader switches to the default once and records it in .temperature."""
+
+    def __init__(self, model):
+        self.model_name, self.temperature = model, 0
+        self._llm = ChatOpenAI(model=model, temperature=0)
+
+    def invoke(self, *args, **kwargs):
+        import openai
+        try:
+            return self._llm.invoke(*args, **kwargs)
+        except openai.BadRequestError as e:
+            if self.temperature is None or "temperature" not in str(e):
+                raise
+            self._llm, self.temperature = ChatOpenAI(model=self.model_name), None  # model default
+            return self._llm.invoke(*args, **kwargs)
+
+
 def make_extractor(model):
+    """Report reader. A plain name is a local Ollama model (as in the study: temperature 0, thinking off).
+    "openai:<model>" uses the OpenAI API (OPENAI_API_KEY, and OPENAI_BASE_URL if set)."""
+    if is_external_reader(model):
+        return _OpenAIReader(model[len(OPENAI_PREFIX):])
     return ChatOpenAI(model=model, temperature=0, base_url="http://localhost:11434/v1",
                       api_key="ollama", extra_body={"think": False})
 
@@ -1447,7 +1478,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdf")
     ap.add_argument("--out", default=None)
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")  # qwen3.5 broken by Ollama 0.40 migration
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     ap.add_argument("--default-cutoffs", action="store_true",
                     help="conditions beyond the six get the strictest validated cut-offs, labelled (default cut-off)")
     ap.add_argument("--images-dir", default=None,

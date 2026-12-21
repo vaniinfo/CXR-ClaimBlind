@@ -10,6 +10,11 @@ Read-only on logs/sonya/chexagent_reports.jsonl and labels.jsonl. Writes logs/so
 
     READER_URL=http://localhost:11435 .venv/Scripts/python -I experiments/sonya_chexagent_prose_only.py
 """
+
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import json
 import os
 import sys
@@ -34,7 +39,7 @@ def main():
         d = json.loads(l)
         if d["source"] == "chexagent":
             old[d["pt"]] = d["labels"]
-    extractor = ChatOpenAI(model="qwen3.8-edv:latest", temperature=0, base_url=f"{READER_URL}/v1",
+    extractor = ChatOpenAI(model=cxr_paths.READER_MODEL, temperature=0, base_url=f"{READER_URL}/v1",
                            api_key="ollama", extra_body={"think": False})
     rows = []
     for r in (json.loads(l) for l in S.FILES["chexagent"].read_text(encoding="utf-8").splitlines() if l.strip()):

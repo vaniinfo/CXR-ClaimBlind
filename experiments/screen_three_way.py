@@ -7,6 +7,11 @@ up for all 13 conditions on every page (quote-checked lookup, as in the review t
     python experiments/screen_three_way.py SCREEN.json PDF --review-json RUN.json
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
+
 import argparse
 import json
 import re
@@ -26,7 +31,7 @@ def main():
     ap.add_argument("screen_json")
     ap.add_argument("pdf")
     ap.add_argument("--review-json", required=True)
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
 
     screen = {p["title"]: p for p in json.loads(Path(args.screen_json).read_text(encoding="utf-8"))}

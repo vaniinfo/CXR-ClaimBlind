@@ -86,7 +86,7 @@ def main():
     ap.add_argument("three_way_json")
     ap.add_argument("pdf")
     ap.add_argument("--images-dir", required=True)
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     ap.add_argument("--precision", choices=["8bit", "bf16"], default="8bit")
     ap.add_argument("--prior-reports", action="store_true",
                     help="give MAIRA-2 the prior study's report where the prior study is in the set "

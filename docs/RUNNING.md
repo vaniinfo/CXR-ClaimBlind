@@ -19,7 +19,7 @@ Two warnings before you start:
 |---|---|---|---|
 | `.venv` | 3.11 | transformers 4.46.0.dev0, torch 2.6.0 (CUDA 12.4) | CheXagent, MAIRA-2, base MedGemma helpers, all analysis and manuscript scripts |
 | `.venv-medgemma` | 3.11 | transformers 4.57.3, torch 2.6.0 (CUDA 12.4) | Report generation with the team's fine-tuned MedGemma only (`edv_trained.py generate`) |
-| Ollama | — | `medgemma1.5:4b` (Q4_K_M) and a local copy of `qwen3.8` tagged `qwen3.8-edv` | Base MedGemma reports and the report reader |
+| Ollama | — | `medgemma1.5:4b` (Q4_K_M) and the latest Qwen (`qwen4:latest`, set by `CXR_READER_MODEL` in `.env`) | Base MedGemma reports and the report reader |
 
 ```bash
 python -m venv .venv
@@ -115,7 +115,8 @@ results.
 | Fine-tuned MedGemma (setting c) | `.venv-medgemma/Scripts/python experiments/edv_trained.py generate`, then `.venv/Scripts/python experiments/edv_trained.py read` and `analyze` | `generate` |
 | Review analyses (checker-only baselines, multiplicity) | `python experiments/review_analyses.py` | no |
 
-`read` steps call the report reader through Ollama, so Ollama must be running with `qwen3.8-edv`.
+`read` steps call the report reader through Ollama, so Ollama must be running with the reader model set by
+`CXR_READER_MODEL` in `.env` (default `qwen4:latest`).
 
 ### Stage 6. Radiologist evaluation (RQ4, exploratory)
 

@@ -8,6 +8,11 @@ ground-truth sheet. Run once; the sheet (in logs/) is then reviewed, not regener
     python experiments/pilot_model_label_sheet.py PDF RUNS_DIR
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
+
 import argparse
 import csv
 import json
@@ -28,7 +33,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdf")
     ap.add_argument("runs_dir")
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
 
     runs = Path(args.runs_dir)

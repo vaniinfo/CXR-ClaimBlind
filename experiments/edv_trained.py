@@ -71,7 +71,7 @@ def read():
     sys.path[:0] = [str(HERE.parent), str(HERE)]
     import edv_improvement as E
     from comparison_edv_pdf import NOT_IN_GT, ground_truth_locations, make_extractor
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     reports = [json.loads(l) for l in REPORTS.read_text(encoding="utf-8").splitlines()]
     todo = [r for r in reports if r["current"] not in done(LABELS)]
     print(f"read: {len(todo)} to go", flush=True)

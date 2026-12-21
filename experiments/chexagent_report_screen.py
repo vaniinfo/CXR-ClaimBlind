@@ -60,7 +60,7 @@ def main():
     ap.add_argument("maira_json", help="four-way .json from maira_findings_screen.py (its 'maira' column is used)")
     ap.add_argument("pdf")
     ap.add_argument("--images-dir", required=True)
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
 
     base = Path(args.three_way_json)

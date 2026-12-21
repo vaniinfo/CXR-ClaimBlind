@@ -15,7 +15,7 @@ Models (current image only, greedy):
   - CheXagent: six-area own-words report (as own_words_detection.chexagent), "Is there X?" score for 13 conditions
     (single-image query, Evidence Engine v1.0 cut-offs), boxes for the conditions it supports
   - NV-Reason-CXR-3B @ 056bd038 (as nvreason_examples20.run)
-Reader: the local qwen3.8-edv reader (comparison_edv_pdf.ground_truth_locations) reads the site report and each
+Reader: the local Qwen reader (CXR_READER_MODEL) (comparison_edv_pdf.ground_truth_locations) reads the site report and each
 model's report for the 13 conditions.
 
     .venv/Scripts/python -I experiments/sonya_reports.py prepare      # masked inputs + report text
@@ -248,7 +248,7 @@ def read():
         have = {(json.loads(l)["source"], json.loads(l)["pt"]) for l in LABELS.read_text(encoding="utf-8").splitlines()}
     todo = [k for k in sorted(texts, key=lambda k: (k[1], SOURCES.index(k[0]))) if k not in have]
     print(f"read: {len(todo)} to go", flush=True)
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     with LABELS.open("a", encoding="utf-8") as out:
         for s, pt in todo:
             ans = ground_truth_locations(extractor, texts[(s, pt)], E.CONDITIONS, with_evidence=True,

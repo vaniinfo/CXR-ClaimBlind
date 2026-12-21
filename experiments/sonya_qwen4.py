@@ -1,5 +1,5 @@
 """Qwen4 (local Ollama 'qwen4:latest') single-image reports on the 20 Sonya patients, same masked frontal image
-and same report prompt as base MedGemma in sonya_reports.py; then the same reader (qwen3.8-edv) reads them.
+and same report prompt as base MedGemma in sonya_reports.py; then the same reader (CXR_READER_MODEL) reads them.
 
 Steps:
     run [--think low|medium|high]   -> logs/sonya/qwen4_reports.jsonl (appends; skips patients already done)
@@ -7,9 +7,14 @@ Steps:
     test PT [--think ...]           -> print one report, write nothing
 
 Ollama: QWEN_URL (default http://localhost:11434) serves qwen4; READER_URL (default http://localhost:11434)
-serves qwen3.8-edv. They can differ when the two models live in different Ollama model folders.
+serves the reader (CXR_READER_MODEL). They can differ when the two models live in different Ollama model folders.
 Temperature 0, top_k 1 (deterministic as far as Ollama allows). Site patient data: outputs stay in logs/sonya/.
 """
+
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
 import base64
 import io
 import json
@@ -108,7 +113,7 @@ def read(reports=None, labels_path=None, source="qwen4"):
     have = set()
     if LABELS_.exists():
         have = {json.loads(l)["pt"] for l in LABELS_.read_text(encoding="utf-8").splitlines() if l.strip()}
-    extractor = ChatOpenAI(model="qwen3.8-edv:latest", temperature=0, base_url=f"{READER_URL}/v1",
+    extractor = ChatOpenAI(model=cxr_paths.READER_MODEL, temperature=0, base_url=f"{READER_URL}/v1",
                            api_key="ollama", extra_body={"think": False})   # same settings as C.make_extractor
     for r in recs:
         if r["pt"] in have:

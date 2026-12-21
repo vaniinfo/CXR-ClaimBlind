@@ -50,3 +50,5 @@ CXR_EDV = _get("CXR_EDV_REPO", REPO.parent / "cxr-edv")
 POPPLER_BIN = _get("POPPLER_BIN", "")
 # Folder with the Arial TrueType fonts used for PDF output
 FONTS = _get("CXR_FONT_DIR", "C:/Windows/Fonts")
+# Ollama model that reads report text (the report reader); default: the latest local Qwen
+READER_MODEL = os.environ.get("CXR_READER_MODEL", "qwen4:latest")

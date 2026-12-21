@@ -6,6 +6,11 @@
     python experiments/edv_improvement.py analyze     # -> results/edv_improvement.md
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
+
 import base64
 import io
 import json
@@ -91,7 +96,7 @@ def generate():
 
 def read():
     from comparison_edv_pdf import NOT_IN_GT, ground_truth_locations, make_extractor
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     reports = [json.loads(l) for l in REPORTS.read_text(encoding="utf-8").splitlines()]
     todo = [r for r in reports if r["file"] not in done(LABELS, "file")]
     print(f"read: {len(todo)} to go", flush=True)

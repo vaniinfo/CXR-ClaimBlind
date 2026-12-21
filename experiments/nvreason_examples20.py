@@ -330,7 +330,7 @@ def intro_page(pdf, OnePage, GREY, ex, nv_rep, nv_lab, truth, conditions):
          f"model card's prompt \"{PROMPT}\", greedy decoding, up to {MAX_NEW} new tokens. Its output is a reasoning "
          f"section (a region-by-region read with explicit negatives, ending in a summary) and an answer that is only a "
          f"list of category labels (e.g. 'Lung Lesion, Lung Opacity, Support Devices'). The whole output was read for "
-         f"the 13 conditions by the same local reader (qwen3.8-edv) used for the MAIRA-2 and CheXagent own-word "
+         f"the 13 conditions by the same local reader ({cxr_paths.READER_MODEL}) used for the MAIRA-2 and CheXagent own-word "
          f"reports, because the labels alone do not map to the conditions (e.g. 'Lung Lesion' = mass or nodule). Each "
          f"page shows the answer labels and the closing summary of the reasoning. {capped} of 20 outputs reached the "
          f"token limit; {no_tag} had no answer section."),

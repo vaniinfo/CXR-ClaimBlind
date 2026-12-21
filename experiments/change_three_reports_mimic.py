@@ -39,7 +39,7 @@ def main():
     chex = json.loads(CHEX.read_text(encoding="utf-8"))["reports"]
     pages = [parse_page(p.extract_text()) for p in PdfReader(str(SOURCE)).pages]
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     for page in pages:
         r = cache.setdefault(page["title"], {})
         texts = {"radiologist": page["truth_text"], "medgemma": page["generated_text"], "chexagent": chex[page["title"]]}

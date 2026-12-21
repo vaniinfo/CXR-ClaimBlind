@@ -144,7 +144,7 @@ def main():
     nih_sets, truth = select_nih(10)
 
     engine = EvidenceEngine()
-    extractor = C.make_extractor("qwen3.8-edv:latest")
+    extractor = C.make_extractor(cxr_paths.READER_MODEL)
     chexagent = None
     jl = lambda path: {json.loads(x)["current"]: json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()}  # noqa: E731
     chex, reports, labs = jl(L.CHEX_A), jl(T.REPORTS), jl(T.LABELS)  # the team's trained MedGemma
@@ -219,7 +219,7 @@ def main():
         (LOGS / f"mixed_scoring_phase1{suffix}.pkl").write_bytes(pickle.dumps(forms))
 
     # ---- phase 2: free the GPU, then CheXagent boxes and the PDFs
-    unload_ollama("qwen3.8-edv:latest")
+    unload_ollama(cxr_paths.READER_MODEL)
     if VISUAL_PROOF:
         from medrax.tools.xray_vqa import XRayVQATool
         chexagent = XRayVQATool(cache_dir=cxr_paths.MODELS, device="cuda", temp_dir="temp")

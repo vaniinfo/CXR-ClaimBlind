@@ -1,6 +1,6 @@
 """Rule-based report reader (rules frozen 2026-12-20 after one development pass; see rule_reader_eval.py): which of the 13 study conditions a chest X-ray report states, with no language model.
 
-Exploratory alternative to the LLM report reader (comparison_edv_pdf.ground_truth_locations with qwen3.8-edv). It
+Exploratory alternative to the LLM report reader (comparison_edv_pdf.ground_truth_locations with the local Qwen reader). It
 follows the same definitions given to the LLM reader:
 - synonyms and descriptions count ("atelectatic changes" = atelectasis, "heart is enlarged" = cardiomegaly);
 - negated ("no pneumothorax"), resolved, or prior-only conditions are not present;

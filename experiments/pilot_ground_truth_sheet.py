@@ -8,6 +8,11 @@ Run once; the sheet (in logs/, it quotes MIMIC text) is then reviewed, not regen
     python experiments/pilot_ground_truth_sheet.py PDF
 """
 
+import sys as _sys, pathlib as _pathlib  # noqa: E401
+_root = str(_pathlib.Path(__file__).resolve().parents[1])  # repository root, for medrax.paths
+_root in _sys.path or _sys.path.append(_root)
+from medrax import paths as cxr_paths  # noqa: E402  machine-specific locations (see .env.example)
+
 import argparse
 import csv
 import re
@@ -40,7 +45,7 @@ def side_of(location):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdf")
-    ap.add_argument("--ollama-model", default="qwen3.8-edv:latest")
+    ap.add_argument("--ollama-model", default=cxr_paths.READER_MODEL)
     args = ap.parse_args()
 
     extractor = make_extractor(args.ollama_model)

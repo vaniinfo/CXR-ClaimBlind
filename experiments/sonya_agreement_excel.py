@@ -357,7 +357,7 @@ def main():
         "Reference ('ground truth'): the site radiologist's report. It is one reader's report, not verified truth. "
         "A condition the report does not mention is not proven absent, so 'extra' is not proven wrong.",
         "Reading: every report (site and model) was read for the 13 conditions by the same local reader "
-        "(qwen3.8-edv via Ollama). The reader can misread. All 11 site 'present' readings were checked against "
+        "(the local Qwen reader via Ollama). The reader can misread. All 11 site 'present' readings were checked against "
         "their source sentences; one was wrong (pt7 'improved aeration of the right upper lobe' read as "
         "atelectasis) and is corrected (Corrections sheet). Model readings were not individually checked.",
         "Present = reader score 1; 'possible' (hedged) = score 0.5, not counted as present; counted separately.",

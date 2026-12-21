@@ -97,7 +97,7 @@ def read_claims(extractor, report, conditions, not_mentioned=False):
 
 def read():
     from comparison_edv_pdf import make_extractor
-    extractor = make_extractor("qwen3.8-edv:latest")
+    extractor = make_extractor(cxr_paths.READER_MODEL)
     reports, labels = jl(T.REPORTS), jl(T.LABELS)
     done = set(jl(CLAIMS)) if CLAIMS.exists() else set()
     todo = [f for f in reports if f not in done]

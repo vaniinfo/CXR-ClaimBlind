@@ -30,7 +30,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ollama-model",
         default=None,
-        help="Ollama model tag for --director qwen (default: OLLAMA_MODEL or qwen3.8:latest)",
+        help="Ollama model tag for --director qwen (default: OLLAMA_MODEL or qwen4:latest)",
     )
     args = parser.parse_args()
 

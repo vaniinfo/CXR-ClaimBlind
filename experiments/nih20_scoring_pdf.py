@@ -70,7 +70,7 @@ def main():
     pdf.set_margins(6, 6, 6)
     pdf.zoom_targets = []  # click an X-ray to open it full page
     pdf.collapsible, pdf.toggle_buttons = True, []  # structured report behind a show/hide button
-    sorter = C.make_extractor("qwen3.8-edv:latest")
+    sorter = C.make_extractor(cxr_paths.READER_MODEL)
     titles = []
     for ex in examples:
         f, prior = ex["current"], ex["prior"]
