@@ -221,6 +221,20 @@ compared with the ground-truth label for the same image. The AUC is the share of
 image and a ground-truth-negative image in which the positive image scored higher (ties count as half). 1.0 is
 perfect and 0.5 is a coin flip.
 
+How a report sentence becomes a score, using pleural effusion as the example:
+
+| Report says | Reader's answer | Score |
+|---|---|---|
+| "There is a small right pleural effusion." | `Right base` | 1 |
+| "Possible small right pleural effusion." | `Right base (possible)` | 0.5 |
+| "No pleural effusion." | `NOT IN GROUND TRUTH` (the reader's code for "not stated") | 0 |
+
+The reader is told to add "(possible)" when the wording is hedged (may, possible, could, suggest). It must also
+quote the report's exact words for every finding it marks as present. If the quote is not in the report, the
+answer is dropped and the score is 0, so the reader cannot invent findings. The 0.5 is a fixed rule from the study
+protocol, not a number fitted to the data. For the report-alone AUC, only the order of the scores matters
+(0 < 0.5 < 1), so any value between 0 and 1 would give the same result.
+
 This ground truth has limits. NIH made the labels by running a computer program over the original radiology
 reports; no radiologist assigned them by looking at the images. Some labels are wrong, and a missing label does not
 prove a finding is absent. The labels also describe only the current image, so they cannot check change statements
