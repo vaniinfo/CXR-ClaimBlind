@@ -145,7 +145,7 @@ def compare():
     for c in C:
         flag = "" if c in main_c else " (fewer than 10 positives)"
         lines.append(f"| {c}{flag} | {int(y[c].sum())} | " + " | ".join(f"{full[m][c]:.3f}" for m in names) + " |")
-    lines += ["", "Notes: the base model ran 4-bit in Ollama with its own prompt; both fine-tuned models ran bf16 with "
+    lines += ["", "Notes: the base model ran in Ollama with its own prompt (quantization not recorded); both fine-tuned models ran bf16 with "
               "the study prompt and placeholders for the prior report and indication. NIH labels describe only the "
               "current image, so they cannot check change statements. A difference whose CI includes 0 is not "
               "enough evidence of a difference; it does not show the models are equal."]

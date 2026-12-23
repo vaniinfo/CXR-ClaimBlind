@@ -286,6 +286,25 @@ This is a demonstration for research use only, not a validated clinical tool.
 A controlled experiment within Step 2 tests **claim-induced verification bias**: whether naming a side in a
 localization prompt (for example, "left pleural effusion") changes where a model places its box.
 
+## Models used
+
+| Role | Model | Exact version | How it runs |
+|---|---|---|---|
+| Report generator (study results) | MedGemma 1.5 4B, fine-tuned by the team | [`vaniinfoorg/medgemma_trained`](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main), revision `e346cb15bd150731d92a91a8a73f7c8da24d350a` | Hugging Face transformers, bf16, greedy decoding, up to 512 new tokens |
+| Report generator (latest) | MedGemma 1.5 4B, fine-tuned (supervised, then reinforcement learning with a RadGraph F1 reward; step 600 of 1,200) | Same repository, revision `c1639f97cb7a532968fdb37b12e17eff349a4cd7` | Same as above |
+| Base comparator | Google MedGemma 1.5 4B | Ollama tag `medgemma1.5:4b` | Ollama, temperature 0, up to 450 tokens, its own prompt |
+| Claim-blinded checker (EDV and IXA) | CheXagent-2-3b | `StanfordAIMI/CheXagent-2-3b`, snapshot `8f19b53a2eceda4c33b0acec6c81fbc293ad80d0` | Hugging Face transformers, bf16, greedy decoding |
+| Localization comparator | MAIRA-2 | `microsoft/maira-2`, revision `795a2b1cd4a310624b4e3d14b5a23e41fd273deb` | Hugging Face transformers |
+| Report reader | Qwen, local | Ollama `qwen4:latest` (56.4B parameters, Q4_K_M, digest `2590105c1e3f`) | Ollama, temperature 0, thinking off; set by `CXR_READER_MODEL` |
+| Report reader (optional) | An OpenAI model | `CXR_READER_MODEL=openai:<model>` | OpenAI API; temperature 0 where the model allows it |
+
+The Evidence Engine v1.0 is not a neural network. It is a fixed set of rules and calibration parameters,
+checked by checksum (see step 3 above). MedGemma is the only model that sees the report-writing prompt. CheXagent
+never sees the report. The reader sees only the report text, never the images.
+
+The latest fine-tuned model's training details come from the team member who trained it. They are not yet
+independently checked, and overlap between its training data and our MIMIC-CXR cases has not been ruled out.
+
 ## Repository layout
 
 | Path | Contents |
