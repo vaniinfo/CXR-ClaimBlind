@@ -169,6 +169,64 @@ This is a demonstration for research use only, not a validated clinical tool.
    likelihood ratio and labels the evidence as supporting, uncertain (indeterminate), refuting, or insufficient data.
    The evidence is then compared with the report to produce review flags (Agree, Not agree, Consider). A Not agree
    flag asks for review; it does not mean the finding is wrong.
+
+   **How the cut-offs work.**
+   - CheXagent's presence score is its probability of answering "yes" to "Is there {condition}?" (0 to 1).
+   - The engine turns that score into a likelihood ratio (LR): how much the score changes the odds that the
+     condition is present. An LR of 5 means the odds are 5 times higher than before the image was read. An LR of
+     0.2 means they are 5 times lower.
+   - The LR comes from a calibration fitted on NIH development images and frozen. Its 95% confidence interval comes
+     from 1,000 bootstrap refits.
+
+   | Evidence state | Rule |
+   |---|---|
+   | SUPPORTING | Even the low end of the LR's 95% CI is at least 5 |
+   | REFUTING | Even the high end of the LR's 95% CI is at most 0.2, confirmed by the raw development counts |
+   | UNCERTAIN | Neither rule is met |
+   | INSUFFICIENT DATA | Too few development images near that score, or a condition outside the engine's scope |
+
+   In terms of the CheXagent score, the frozen rule works out to these cut-offs (read from the engine at steps of
+   0.0005):
+
+   | Condition | SUPPORTING when the score is | REFUTING when the score is | INSUFFICIENT DATA above |
+   |---|---|---|---|
+   | Cardiomegaly | 0.801 or higher | 0.014 or lower | 0.991 |
+   | Pleural effusion | 0.743 or higher | 0.0195 or lower | 0.991 |
+   | Pneumothorax | 0.4285 or higher | 0.001 to 0.005 | 0.941 |
+   | Consolidation | 0.8025 or higher | never (no confirmed low-score band) | 0.906 |
+   | Pulmonary edema | 0.4905 or higher | 0.0005 or lower | 0.938 |
+   | Atelectasis | 0.791 or higher | 0.001 to 0.0195 | 0.965 |
+
+   Very high scores give INSUFFICIENT DATA because the development set had too few images that scored that high,
+   so the LR is not trusted there.
+
+   The other seven conditions use provisional cut-offs set the same way (5 / 0.2 rule, NIH development data). They
+   are used only where they held up on NIH test images:
+
+   | Condition | SUPPORTING when the score is | REFUTING used? |
+   |---|---|---|
+   | Emphysema | 0.784 or higher | No |
+   | Nodule | 0.868 or higher | Yes, 0.060 or lower |
+   | Mass | 0.871 or higher | No |
+   | Fibrosis | 0.822 or higher | No |
+   | Pleural thickening | 0.822 or higher | No |
+   | Pneumonia | never (did not hold up on test images) | No |
+   | Infiltration | never (did not hold up on test images) | No |
+
+   **From evidence states to flags.**
+   - **Agree:** a finding the report states gets SUPPORTING evidence and, if the report gives a side, CheXagent's
+     box is on that side.
+   - **Not agree:** any other stated finding. That covers uncertain evidence, refuting evidence, insufficient data,
+     a box on the other side, or no box.
+   - **Consider:** IXA screening finds SUPPORTING evidence for a condition the report does not state.
+
+   The engine's cut-offs are frozen (checked by checksum) and are never refitted. Full specification:
+   [`medrax/evidence/EVIDENCE_ENGINE_V1.md`](medrax/evidence/EVIDENCE_ENGINE_V1.md). Frozen parameters:
+   [`medrax/evidence/evidence_engine_v1.0.json`](medrax/evidence/evidence_engine_v1.0.json). Provisional
+   cut-offs: design in [`experiments/provisional_findings_design.md`](experiments/provisional_findings_design.md),
+   code in [`experiments/provisional_findings.py`](experiments/provisional_findings.py). The exported values
+   (`provisional_findings_v0.json`) are in the shared results folder.
+   NIH is part of the engine's development data, so NIH results are not an external test of the engine.
 4. **Radiologist evaluation.** Radiologists rated the generated findings, the review flags, the interval-change
    descriptions and the localization boxes in an exploratory, unblinded review.
 
