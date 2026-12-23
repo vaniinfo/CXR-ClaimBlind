@@ -130,10 +130,18 @@ This is a demonstration for research use only, not a validated clinical tool.
 
 1. **Longitudinal report generation.** A fine-tuned MedGemma 1.5 4B model writes a chest radiograph report from the
    current and prior radiographs, describing current findings and change since the prior study.
-2. **Claim-blinded evidence collection.** CheXagent checks each reported condition using only the image and the
-   condition name. It is never given the report text or the report's stated presence, side or certainty. The same
-   model also screens 13 predefined conditions for findings the report may have missed. MAIRA-2 is used as a
-   comparison model.
+2. **Claim-blinded evidence collection.** CheXagent collects evidence in two ways. Neither one ever gives it the
+   report text or the report's stated presence, side or certainty. MAIRA-2 is used as a comparison model.
+
+   | | EDV (Evidence-Driven Validator) | IXA (Independent X-ray Analyzer) |
+   |---|---|---|
+   | Which conditions | Only those the report states | All 13 predefined conditions, on every image |
+   | Purpose | Check what the report claims | Find what the report may have missed |
+   | What CheXagent receives | The image and the condition name | The image and the condition name |
+   | Flag it can lead to | Agree or Not agree | Consider (a possible omission) |
+
+   Both use the same CheXagent model. IXA is independent of what the report says, but not of the checker, so the
+   two are not statistically independent.
 3. **Calibrated evidence assessment.** A frozen Evidence Engine turns each presence score into a condition-specific
    likelihood ratio and labels the evidence as supporting, uncertain (indeterminate), refuting, or insufficient data.
    The evidence is then compared with the report to produce review flags (Agree, Not agree, Consider). A Not agree
@@ -213,6 +221,11 @@ fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. 
 
 Outputs go to a new folder,
 `experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
+
+The CheXagent scores in this analysis come from IXA screening. For every pair, CheXagent is asked about all 13
+conditions, using the prior and current images, whatever the report says. So "report + CheXagent" below means the
+report combined with IXA. This analysis does not test EDV or the Agree / Not agree / Consider flags; the
+radiologist review covers those.
 
 **Prompts used.** All prompts live in the code:
 
