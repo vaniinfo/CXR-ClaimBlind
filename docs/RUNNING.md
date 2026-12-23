@@ -166,9 +166,11 @@ new folder; the saved study results are never changed.
    2,000 times and work out the AUC each time. The bracket holds the middle 95% of those values. To compare two
    models, both are scored on the same random draws.
 
-Keep in mind that the NIH labels were taken from radiology reports by a computer program, so some are wrong. They
-also describe only the current image, so they cannot check statements like "stable" or "worse." A higher AUC
-means closer agreement with these labels. It does not mean the reports are clinically accurate.
+Keep in mind the limits of this ground truth. NIH made the labels by running a computer program over the original
+radiology reports; no radiologist assigned them by looking at the images. Some labels are wrong, and a missing
+label does not prove a finding is absent. The labels also describe only the current image, so they cannot check
+statements like "stable" or "worse." A higher AUC means closer agreement with these labels. It does not mean the
+reports are clinically accurate.
 
 **Quick path: no GPU and no Ollama.** If you only want the results tables, you do not need a GPU, Ollama or the
 model weights. Ask the project lead for `edv_latest_outputs_<date>.zip`, which holds our saved reports and reader

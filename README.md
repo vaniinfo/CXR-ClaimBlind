@@ -214,11 +214,17 @@ fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. 
 Outputs go to a new folder,
 `experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
 
-**How the AUC is worked out.** The reader model turns each report into a score for each condition (1 = stated,
-0.5 = possible, 0 = not stated). The AUC is the share of pairings of an image with the condition and an image
-without it in which the image with the condition scored higher (ties count as half). 1.0 is perfect and 0.5 is a
-coin flip. The NIH labels were taken from radiology reports by a computer program, and they describe only the
-current image. So a higher AUC means closer agreement with those labels, not proof of clinical accuracy.
+**How the AUC is worked out.** The ground truth is the NIH ChestX-ray14 label for each current image. For each of
+the 13 conditions, that label says whether the condition is present or absent. The reader model turns each
+MedGemma report into a score for each condition (1 = stated, 0.5 = possible, 0 = not stated). Each score is then
+compared with the ground-truth label for the same image. The AUC is the share of pairings of a ground-truth-positive
+image and a ground-truth-negative image in which the positive image scored higher (ties count as half). 1.0 is
+perfect and 0.5 is a coin flip.
+
+This ground truth has limits. NIH made the labels by running a computer program over the original radiology
+reports; no radiologist assigned them by looking at the images. Some labels are wrong, and a missing label does not
+prove a finding is absent. The labels also describe only the current image, so they cannot check change statements
+such as "stable" or "worse." A higher AUC means closer agreement with these labels, not proof of clinical accuracy.
 
 **Commands**
 
