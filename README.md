@@ -223,6 +223,74 @@ Outputs go to a new folder,
 | CheXagent (claim-blinded, does not see the report) | Both images, then "Is there {condition} in the current chest X-ray?" once per condition; the score is the probability it answers "yes" | [`experiments/edv_longitudinal.py`, lines 43-44 and 86-87](experiments/edv_longitudinal.py#L43-L44), calling [`medrax/tools/xray_vqa.py`](medrax/tools/xray_vqa.py#L130) |
 | Report reader (turns each report into scores) | The report plus the 13 conditions; for each, present or not, with an exact quote | [`experiments/comparison_edv_pdf.py`, `GT_PROMPT`](experiments/comparison_edv_pdf.py#L324) |
 
+<details>
+<summary><b>One real example: NIH pair 00000116_013 (current) and 00000116_012 (prior)</b></summary>
+
+NIH ground-truth labels for the current image: cardiomegaly and consolidation.
+
+**Fine-tuned MedGemma** (old and latest get the same prompt). One message, exactly as sent:
+
+```
+Prior chest X-ray:
+<prior image>
+Prior report:
+Not available.
+Current chest X-ray:
+<current image>
+Clinical indication for current study: Not provided.
+
+Compare the current chest X-ray to the prior chest X-ray. Describe any interval change in findings and provide an impression.
+```
+
+NIH has no reports or clinical notes, so "Not available." and "Not provided." are fixed placeholders. The latest
+model answered (shortened): "FINDINGS: Comparison is made with prior study. There is no interval change in the
+left-sided pacemaker… There is a left-sided chest tube with the tip at the apex. There is a right-sided pigtail
+catheter. There is a moderate right pleural effusion. There is a small left pleural effusion. There is pulmonary
+edema. There is cardiomegaly. There are no pneumothoraces."
+
+**Base Google MedGemma.** Both images (prior first), then:
+
+```
+The first image is the PRIOR study and the second is the CURRENT study; report on the CURRENT study and note change from the prior.
+You are a radiology assistant generating a short, concise draft chest X-ray report. Use exactly these sections:
+FINDINGS:
+Brief prose covering lungs, pleura, cardiomediastinal silhouette, support devices, and bones.
+...
+```
+
+(The full text is in [`medrax/docs/medgemma_report_prompt.txt`](medrax/docs/medgemma_report_prompt.txt).) It
+answered "FINDINGS: Bilateral pulmonary edema. Right pleural effusion. Left pleural effusion. Cardiomegaly. Median
+sternotomy wires are intact. Right-sided pigtail catheter…" and then repeated the list of devices over and over. It
+never mentioned the prior study.
+
+**CheXagent** never sees a report. It gets both images and one question per condition, for example: "The first
+image is the prior chest X-ray and the second is the current chest X-ray. Is there cardiomegaly in the current
+chest X-ray?" The study uses its probability of answering "yes," not the Yes/No word:
+
+| Condition | CheXagent's answer | Probability of "yes" | NIH label |
+|---|---|---|---|
+| cardiomegaly | Yes | 0.885 | present |
+| pleural effusion | Yes | 0.782 | absent |
+| pneumothorax | Yes | 0.787 | absent |
+| consolidation | Yes | 0.592 | present |
+| emphysema | No | 0.034 | absent |
+| fibrosis | No | 0.027 | absent |
+
+**Report reader**, reading the latest model's report:
+
+| Condition | Reader's answer | Quote it found | Score |
+|---|---|---|---|
+| cardiomegaly | Present, location not stated | "There is cardiomegaly." | 1 |
+| pleural effusion | Moderate right, small left | "There is a moderate right pleural effusion. There is a small left pleural effusion." | 1 |
+| pulmonary edema | Present, location not stated | "There is pulmonary edema." | 1 |
+| consolidation and the other 9 | NOT IN GROUND TRUTH | (none) | 0 |
+
+Against the NIH ground truth, cardiomegaly is a hit and consolidation is a miss. Pleural effusion and pulmonary
+edema count as false positives, even though a radiologist might agree with the report in a patient with a chest tube,
+a pigtail catheter and pacemaker leads. This is one reason a missing NIH label is not proof that a finding is absent.
+
+</details>
+
 **How the AUC is worked out.** The ground truth is the NIH ChestX-ray14 label for each current image. For each of
 the 13 conditions, that label says whether the condition is present or absent. The reader model turns each
 MedGemma report into a score for each condition (1 = stated, 0.5 = possible, 0 = not stated). Each score is then
