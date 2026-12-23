@@ -192,21 +192,61 @@ frozen files) are in [`docs/RUNNING.md`](docs/RUNNING.md).
 The models (CheXagent-2-3b, MAIRA-2, MedGemma 1.5 4B) are downloaded from Hugging Face on first use and need a GPU.
 The team's fine-tuned MedGemma is in
 [vaniinfoorg/medgemma_trained](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main). The study's results
-used revision `e346cb1`. The latest revision on `main` (`c1639f9`, a GRPO-trained version uploaded on 2026-12-20) is
-a newer model and is not the one behind the reported results. To reproduce the study, download that revision:
+used revision `e346cb1`:
 
 ```bash
 hf download vaniinfoorg/medgemma_trained --revision e346cb15bd150731d92a91a8a73f7c8da24d350a --local-dir <folder>
 ```
 
-**Rerun the NIH analysis with the latest fine-tuned MedGemma.** [`experiments/edv_latest.py`](experiments/edv_latest.py)
-repeats the study's 499-pair NIH analysis with revision `c1639f9`, using the study's own code unchanged. It reports
-how often the model uses comparison language, its finding-presence AUC, and how much CheXagent's claim-blinded
-evidence adds. It takes about 2.5 hours on one GPU. Setup, the four commands and the results to check against are in
-[`docs/RUNNING.md`](docs/RUNNING.md), Stage 8.
-
 Exact model revisions, prompts and software versions are recorded in the protocol files and in the manuscript's
 supplementary materials. The study ran on a single NVIDIA RTX 3090 (24 GB).
+
+
+## Rerun the NIH analysis with the latest fine-tuned MedGemma
+
+[`experiments/edv_latest.py`](experiments/edv_latest.py) repeats the study's 499-pair NIH analysis with the latest
+fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. It answers three questions:
+
+- How often does the model compare the current X-ray with the prior one?
+- How well do its reports detect findings (mean AUC against the NIH labels)?
+- How much does adding CheXagent's claim-blinded evidence help?
+
+An optional step puts the base Google MedGemma, the old fine-tuned model (`e346cb1`) and the latest one side by
+side, with all three sets of reports read by the same reader. Outputs go to a new folder,
+`experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
+
+**How the AUC is worked out.** The reader model turns each report into a score for each condition (1 = stated,
+0.5 = possible, 0 = not stated). The AUC is the share of pairings of an image with the condition and an image
+without it in which the image with the condition scored higher (ties count as half). 1.0 is perfect and 0.5 is a
+coin flip. The NIH labels were taken from radiology reports by a computer program, and they describe only the
+current image. So a higher AUC means closer agreement with those labels, not proof of clinical accuracy.
+
+**Commands**
+
+```bash
+.venv-medgemma/Scripts/python experiments/edv_latest.py generate    # GPU: write the 499 reports
+.venv/Scripts/python experiments/edv_latest.py read                 # reader (Ollama): score the new reports
+.venv/Scripts/python experiments/edv_latest.py read_base            # reader (Ollama): score the base model's reports
+.venv/Scripts/python experiments/edv_latest.py analyze              # AUC tables, no GPU needed
+.venv/Scripts/python experiments/edv_latest.py read_old             # optional, reader (Ollama): old model's reports
+.venv/Scripts/python experiments/edv_latest.py compare              # optional: base vs old vs latest, no GPU needed
+```
+
+Only the `generate` step runs MedGemma. The `read` steps need Ollama, which runs the reader model
+(`CXR_READER_MODEL`, default `qwen4:latest`). If you have our saved reports and reader outputs, `analyze` and
+`compare` run with no GPU and no Ollama.
+
+**Our results** (2026-12-21, RTX 3090, reader `qwen4:latest`)
+
+| Measure | Latest fine-tuned MedGemma | Base MedGemma |
+|---|---|---|
+| Reports that compare with the prior | 366 of 499 (73.3%) | 3 of 499 (0.6%) |
+| Mean AUC, report alone | 0.568 [0.549-0.588] | 0.551 [0.534-0.567] |
+| Mean AUC, report + CheXagent | 0.831 [0.804-0.856] | 0.835 [0.808-0.859] |
+
+Adding CheXagent raised the latest model's mean AUC by 0.263 [0.236 to 0.289]. The latest model's AUC alone was
+0.018 higher than base [-0.001 to 0.036], which is not enough evidence that it is better. Setup, downloads, run
+times and what each output file holds are in [`docs/RUNNING.md`](docs/RUNNING.md), Stage 8.
 
 
 ## Reproducibility and provenance
