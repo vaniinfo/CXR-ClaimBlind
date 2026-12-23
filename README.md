@@ -243,8 +243,7 @@ Only the `generate` step runs MedGemma. The `read` steps need Ollama, which runs
 | Mean AUC, report alone | 0.568 [0.549-0.588] | 0.551 [0.534-0.567] |
 | Mean AUC, report + CheXagent | 0.831 [0.804-0.856] | 0.835 [0.808-0.859] |
 
-Adding CheXagent raised the latest model's mean AUC by 0.263 [0.236 to 0.289]. The latest model's AUC alone was
-0.018 higher than base [-0.001 to 0.036], which is not enough evidence that it is better. Setup, downloads, run
+Adding CheXagent raised the latest model's mean AUC by 0.263 [0.236 to 0.289]. Setup, downloads, run
 times and what each output file holds are in [`docs/RUNNING.md`](docs/RUNNING.md), Stage 8.
 
 
