@@ -211,8 +211,7 @@ fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. 
 - How well do its reports detect findings (mean AUC against the NIH labels)?
 - How much does adding CheXagent's claim-blinded evidence help?
 
-An optional step puts the base Google MedGemma, the old fine-tuned model (`e346cb1`) and the latest one side by
-side, with all three sets of reports read by the same reader. Outputs go to a new folder,
+Outputs go to a new folder,
 `experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
 
 **How the AUC is worked out.** The reader model turns each report into a score for each condition (1 = stated,
