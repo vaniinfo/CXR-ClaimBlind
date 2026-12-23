@@ -142,6 +142,29 @@ This is a demonstration for research use only, not a validated clinical tool.
 
    Both use the same CheXagent model. IXA is independent of what the report says, but not of the checker, so the
    two are not statistically independent.
+
+   **The 13 predefined conditions.** They match 13 of the 14 NIH ChestX-ray14 labels (hernia is not used).
+
+   | Group | Condition | In plain words |
+   |---|---|---|
+   | Principal six (calibrated cut-offs in the frozen Evidence Engine v1.0) | Cardiomegaly | Enlarged heart |
+   | | Pleural effusion | Fluid between the lung and the chest wall |
+   | | Pneumothorax | Air between the lung and the chest wall (collapsed lung) |
+   | | Consolidation | An area of lung filled with fluid or other material instead of air |
+   | | Pulmonary edema | Fluid in the lungs, often from heart failure |
+   | | Atelectasis | Partial collapse of part of a lung |
+   | Other seven (provisional cut-offs) | Pneumonia | Lung infection |
+   | | Infiltration | A hazy area of the lung (a broad, less specific NIH label) |
+   | | Emphysema | Damaged, overinflated air spaces, as in COPD (subcutaneous emphysema, air under the skin, does not count) |
+   | | Nodule | A small round spot in the lung |
+   | | Mass | A larger spot in the lung (usually over 3 cm) |
+   | | Fibrosis | Scarring of the lung |
+   | | Pleural thickening | Thickened lining around the lung |
+
+   For the six principal conditions, the cut-offs were fitted on development data and frozen in Evidence Engine
+   v1.0. The engine returns "insufficient data" for the other seven. In screening, they use provisional cut-offs
+   instead, so their evidence states are less certain. The list is defined in
+   [`experiments/edv_improvement.py`](experiments/edv_improvement.py) (`SIX` and `SEVEN`).
 3. **Calibrated evidence assessment.** A frozen Evidence Engine turns each presence score into a condition-specific
    likelihood ratio and labels the evidence as supporting, uncertain (indeterminate), refuting, or insufficient data.
    The evidence is then compared with the report to produce review flags (Agree, Not agree, Consider). A Not agree
