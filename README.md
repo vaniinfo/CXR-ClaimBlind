@@ -133,15 +133,26 @@ This is a demonstration for research use only, not a validated clinical tool.
 2. **Claim-blinded evidence collection.** CheXagent collects evidence in two ways. Neither one ever gives it the
    report text or the report's stated presence, side or certainty. MAIRA-2 is used as a comparison model.
 
-   | | EDV (Evidence-Driven Validator) | IXA (Independent X-ray Analyzer) |
+   - **2a. EDV (Evidence-Driven Validator): check the stated conditions.** First, the report reader lists the
+     conditions the report states. For each one, CheXagent gets only the condition name, never the report's wording.
+     It is asked "Please locate the following phrase: {condition}". If it draws a box, it is then asked "Is there
+     {condition}?", which gives the presence score. If it draws no box, the finding is flagged for review.
+   - **2b. IXA (Independent X-ray Analyzer): screen all 13 conditions.** CheXagent is asked "Is there
+     {condition}?" for every one of the 13 conditions, whatever the report says. It does not depend on the reader,
+     so it can run before, after or alongside 2a.
+
+   | | 2a. EDV | 2b. IXA |
    |---|---|---|
-   | Which conditions | Only those the report states | All 13 predefined conditions, on every image |
+   | Which conditions | Only those the report states (from the reader) | All 13 predefined conditions, on every image |
    | Purpose | Check what the report claims | Find what the report may have missed |
    | What CheXagent receives | The image and the condition name | The image and the condition name |
+   | Questions asked | Locate, then "Is there {condition}?" | "Is there {condition}?" |
    | Flag it can lead to | Agree or Not agree | Consider (a possible omission) |
 
    Both use the same CheXagent model. IXA is independent of what the report says, but not of the checker, so the
-   two are not statistically independent.
+   two are not statistically independent. In the review pairs and the notebook, both use the current image only.
+   In the NIH analysis, IXA uses the prior and current images. The notebook numbers these steps 3a and 3b, because
+   it counts the reader as its own Step 2.
 
    **The 13 predefined conditions.** They match 13 of the 14 NIH ChestX-ray14 labels (hernia is not used).
 
@@ -238,7 +249,8 @@ This is a demonstration for research use only, not a validated clinical tool.
    | Atelectasis | 0.791 or higher | 0.001 to 0.0195 | 0.965 |
 
    Very high scores give INSUFFICIENT DATA because the development set had too few images that scored that high,
-   so the LR is not trusted there.
+   so the LR is not trusted there. For the review flags and IXA screening, the code still treats a score above
+   that range as support, and a score below the range as evidence against the finding.
 
    The other seven conditions use provisional cut-offs set the same way (5 / 0.2 rule, NIH development data). They
    are used only where they held up on NIH test images:
@@ -254,11 +266,12 @@ This is a demonstration for research use only, not a validated clinical tool.
    | Infiltration | never (did not hold up on test images) | No |
 
    **From evidence states to flags.**
-   - **Agree:** a finding the report states gets SUPPORTING evidence and, if the report gives a side, CheXagent's
-     box is on that side.
-   - **Not agree:** any other stated finding. That covers uncertain evidence, refuting evidence, insufficient data,
-     a box on the other side, or no box.
-   - **Consider:** IXA screening finds SUPPORTING evidence for a condition the report does not state.
+   - **Agree (from 2a):** a finding the report states gets support (SUPPORTING, or a score above the development
+     range). For the principal six, if the report gives a side, CheXagent's box must also be on that side. The
+     provisional seven have no side check.
+   - **Not agree (from 2a):** any other stated finding. That covers uncertain or refuting evidence, a score below
+     the development range, a box on the other side, no box, and conditions with no cut-offs.
+   - **Consider (from 2b):** IXA screening finds support for a condition the report does not state.
 
    The engine's cut-offs are frozen (checked by checksum) and are never refitted. Full specification:
    [`medrax/evidence/EVIDENCE_ENGINE_V1.md`](medrax/evidence/EVIDENCE_ENGINE_V1.md). Frozen parameters:
