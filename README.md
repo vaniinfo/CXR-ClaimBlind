@@ -214,6 +214,15 @@ fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. 
 Outputs go to a new folder,
 `experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
 
+**Prompts used.** All prompts live in the code:
+
+| Model | What it is asked | Code |
+|---|---|---|
+| Fine-tuned MedGemma (old `e346cb1` and latest `c1639f9`, same prompt) | Prior image, prior report ("Not available."), current image, indication ("Not provided."), then "Compare the current chest X-ray to the prior chest X-ray. Describe any interval change in findings and provide an impression." | [`experiments/edv_trained.py`, lines 49-57](experiments/edv_trained.py#L49-L57) |
+| Base Google MedGemma 1.5 4B | Both images, a line saying which is prior and which is current, then the general report prompt | [`experiments/edv_longitudinal.py`, lines 45-46 and 131](experiments/edv_longitudinal.py#L45-L46), with [`medrax/docs/medgemma_report_prompt.txt`](medrax/docs/medgemma_report_prompt.txt) |
+| CheXagent (claim-blinded, does not see the report) | Both images, then "Is there {condition} in the current chest X-ray?" once per condition; the score is the probability it answers "yes" | [`experiments/edv_longitudinal.py`, lines 43-44 and 86-87](experiments/edv_longitudinal.py#L43-L44), calling [`medrax/tools/xray_vqa.py`](medrax/tools/xray_vqa.py#L130) |
+| Report reader (turns each report into scores) | The report plus the 13 conditions; for each, present or not, with an exact quote | [`experiments/comparison_edv_pdf.py`, `GT_PROMPT`](experiments/comparison_edv_pdf.py#L324) |
+
 **How the AUC is worked out.** The ground truth is the NIH ChestX-ray14 label for each current image. For each of
 the 13 conditions, that label says whether the condition is present or absent. The reader model turns each
 MedGemma report into a score for each condition (1 = stated, 0.5 = possible, 0 = not stated). Each score is then
