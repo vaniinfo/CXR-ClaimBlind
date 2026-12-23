@@ -410,14 +410,15 @@ chest X-ray?" The study uses its probability of answering "yes," not the Yes/No 
 | emphysema | No | 0.034 | absent |
 | fibrosis | No | 0.027 | absent |
 
-**Report reader**, reading the latest model's report:
+**Report reader.** A second language model (not MedGemma) reads the latest model's report and answers, for each
+condition, whether the report states it:
 
 | Condition | Reader's answer | Quote it found | Score |
 |---|---|---|---|
 | cardiomegaly | Present, location not stated | "There is cardiomegaly." | 1 |
 | pleural effusion | Moderate right, small left | "There is a moderate right pleural effusion. There is a small left pleural effusion." | 1 |
 | pulmonary edema | Present, location not stated | "There is pulmonary edema." | 1 |
-| consolidation and the other 9 | NOT IN GROUND TRUTH | (none) | 0 |
+| consolidation and the other 9 | Not stated | (none) | 0 |
 
 Against the NIH ground truth, cardiomegaly is a hit and consolidation is a miss. Pleural effusion and pulmonary
 edema count as false positives, even though a radiologist might agree with the report in a patient with a chest tube,
@@ -438,9 +439,11 @@ How a report sentence becomes a score, using pleural effusion as the example:
 |---|---|---|
 | "There is a small right pleural effusion." | `Right base` | 1 |
 | "Possible small right pleural effusion." | `Right base (possible)` | 0.5 |
-| "No pleural effusion." | `NOT IN GROUND TRUTH` (the reader's code for "not stated") | 0 |
+| "No pleural effusion." | Not stated | 0 |
 
-The reader is told to add "(possible)" when the wording is hedged (may, possible, could, suggest). It must also
+The "Reader's answer" column is the reader's output, not MedGemma's; MedGemma only writes the report. In the
+output files, "not stated" is stored as the code `NOT IN GROUND TRUTH`, a name left over from when the same
+reader prompt was used to read reference reports. The reader is told to add "(possible)" when the wording is hedged (may, possible, could, suggest). It must also
 quote the report's exact words for every finding it marks as present. If the quote is not in the report, the
 answer is dropped and the score is 0, so the reader cannot invent findings. The 0.5 is a fixed rule from the study
 protocol, not a number fitted to the data. For the report-alone AUC, only the order of the scores matters
