@@ -170,6 +170,46 @@ This is a demonstration for research use only, not a validated clinical tool.
    The evidence is then compared with the report to produce review flags (Agree, Not agree, Consider). A Not agree
    flag asks for review; it does not mean the finding is wrong.
 
+   **How CheXagent's yes probability is worked out.**
+   1. CheXagent gets the image(s) and a yes/no question such as "Is there cardiomegaly?" It writes its answer one
+      word piece (token) at a time, with no randomness.
+   2. Before it picks the first word of the answer, the model gives every word in its vocabulary a raw score (a
+      "logit"): how strongly it wants to say that word next.
+   3. Only the spellings of yes ("Yes", " Yes", "yes", " yes", "YES") and of no ("No", " No", "no", " no", "NO") are
+      kept.
+   4. Those scores are converted so that the yes and no options add up to 1. The yes share is the presence score:
+      P(yes) = yes / (yes + no).
+   5. This one calculation is redone at full precision. At the model's normal reduced precision, the scores come out
+      in coarse steps and the probabilities would bunch into a few values.
+   6. If the answer does not start with yes or no (for example, "No significant findings" or a description), no
+      score is recorded, and the case is left out of the analysis.
+
+   The score says how the model splits its weight between "yes" and "no". It is not a calibrated chance that the
+   patient has the condition. The Evidence Engine does that conversion (next part). Code:
+   [`medrax/tools/xray_vqa.py`, `_yes_no_confidence`](medrax/tools/xray_vqa.py#L222).
+
+   Real examples from NIH pair 00000116_013 (prior and current images, asked "Is there {condition} in the current
+   chest X-ray?"):
+
+   | Condition | Word CheXagent wrote | P(yes) | Evidence state (LR) | NIH label |
+   |---|---|---|---|---|
+   | Cardiomegaly | Yes | 0.885 | SUPPORTING (LR 8.7) | present |
+   | Pleural effusion | Yes | 0.782 | SUPPORTING (LR 6.7) | absent |
+   | Pneumothorax | Yes | 0.787 | SUPPORTING (LR 22.0) | absent |
+   | Consolidation | Yes | 0.592 | UNCERTAIN | present |
+   | Pneumonia | No | 0.481 | UNCERTAIN (provisional) | absent |
+   | Emphysema | No | 0.034 | UNCERTAIN (provisional) | absent |
+
+   What the examples show:
+   - The written word follows the larger share. Consolidation at 0.592 was written "Yes", and pneumonia at 0.481
+     was written "No", though both are close calls. The score keeps that closeness; the word hides it.
+   - The same score means different things for different conditions. A pneumothorax score of 0.787 is far above
+     its support cut-off (0.4285), so its LR is high. A pleural effusion score of 0.782 is only just above its
+     cut-off (0.743).
+   - SUPPORTING evidence can still disagree with the label. This patient has a chest tube, which may explain the
+     pneumothorax "yes". The effusion may be real and missing from the NIH label. A SUPPORTING state is a review
+     prompt for a radiologist, not a diagnosis.
+
    **How the cut-offs work.**
    - CheXagent's presence score is its probability of answering "yes" to "Is there {condition}?" (0 to 1).
    - The engine turns that score into a likelihood ratio (LR): how much the score changes the odds that the
