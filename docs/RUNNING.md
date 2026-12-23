@@ -148,6 +148,28 @@ the study's own code unchanged. It answers: how often does the model use compari
 reports detect findings (mean AUC), and how much does adding CheXagent's claim-blinded evidence help? Outputs go to a
 new folder; the saved study results are never changed.
 
+**How the AUC is worked out, in simple terms.**
+
+1. The reader model reads each MedGemma report and notes, for each of 13 conditions (effusion, nodule and so on),
+   whether the report says it is there. Each answer becomes a score: 1 = stated, 0.5 = stated as "possible",
+   0 = not stated.
+2. Each NIH image has a label for each condition (present or absent). These labels serve as the answer key.
+3. For one condition, take every possible pairing of an image that has the condition with an image that does not.
+   Count how often the image with the condition got the higher score. A tie counts as half. That share is the AUC.
+   1.0 means the report always ranks sick images above healthy ones. 0.5 means it does no better than a coin flip.
+4. The mean AUC is the average over the 9 conditions with at least 10 images that have them. The other 4 have too
+   few cases to give a stable number.
+5. For "report + CheXagent," each image's score is half the report score plus half of CheXagent's score. CheXagent's
+   score is first turned into a rank from 0 to 1, so that the two scores are on the same scale. Then the same AUC
+   is worked out.
+6. The range in brackets is a 95% confidence interval. We draw the 499 pairs at random, with repeats allowed,
+   2,000 times and work out the AUC each time. The bracket holds the middle 95% of those values. To compare two
+   models, both are scored on the same random draws.
+
+Keep in mind that the NIH labels were taken from radiology reports by a computer program, so some are wrong. They
+also describe only the current image, so they cannot check statements like "stable" or "worse." A higher AUC
+means closer agreement with these labels. It does not mean the reports are clinically accurate.
+
 **Quick path: no GPU and no Ollama.** If you only want the results tables, you do not need a GPU, Ollama or the
 model weights. Ask the project lead for `edv_latest_outputs_<date>.zip`, which holds our saved reports and reader
 outputs for all three MedGemma versions. Unzip it into `experiments/results/edv_latest_c1639f9/`, unzip the inputs zip
