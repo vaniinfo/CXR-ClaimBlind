@@ -11,8 +11,14 @@ Steps (resumable; each skips pairs already done):
     .venv/Scripts/python experiments/edv_latest.py analyze             # mean AUC, CheXagent combinations, comparison language
     .venv/Scripts/python experiments/edv_latest.py read_old            # the OLD fine-tuned model's saved reports, same reader
     .venv/Scripts/python experiments/edv_latest.py compare             # base vs old fine-tuned vs new fine-tuned, one table
+    .venv-medgemma/Scripts/python experiments/edv_latest.py generate_base_same  # base MedGemma 1.5 4B, SAME prompt and setup
+    .venv/Scripts/python experiments/edv_latest.py read_base_same      # read those reports, same reader
+    (then compare again: it adds "Base, same prompt" when its labels are complete)
 
 Model folder: CXR_MEDGEMMA_LATEST in .env (default <CXR_MODEL_ROOT>/medgemma_trained_c1639f9); revision in REVISION.
+Base model for the same-prompt run: CXR_MEDGEMMA_BASE in .env (default <CXR_MODEL_ROOT>/medgemma_1.5_4b_it_9185054),
+google/medgemma-1.5-4b-it at BASE_REVISION. It gets exactly the fine-tuned prompt, placeholders and decoding, so the
+only difference from the fine-tuned runs is the weights.
 """
 
 import sys as _sys, pathlib as _pathlib  # noqa: E401
@@ -38,6 +44,13 @@ BASE_LABELS = OUT / f"base_labels_{cxr_paths.READER_MODEL.replace(':', '_')}.jso
 OLD_LABELS = OUT / f"old_finetuned_labels_{cxr_paths.READER_MODEL.replace(':', '_')}.jsonl"
 FROZEN = {T.REPORTS, T.LABELS, T.REPORT}
 OLD_REPORTS = T.REPORTS  # the old fine-tuned model's (revision e346cb1) saved study reports, read only
+# Checked 2026-12-23: the e346cb1 weights equal google/medgemma-1.5-4b-it (91850547) tensor for tensor (its only extra
+# tensor, lm_head, copies embed_tokens), and generate_base_same reproduces all 499 e346cb1 reports word for word.
+# So 'old fine-tuned' results show the effect of the prompt, not of training.
+BASE_REVISION = "91850547d9f0b2fdd21aa7c5f4f3d1a8a52c243b"  # google/medgemma-1.5-4b-it
+BASE_MODEL = os.environ.get("CXR_MEDGEMMA_BASE", f"{cxr_paths.MODELS}/medgemma_1.5_4b_it_{BASE_REVISION[:7]}")
+BASE_SAME_REPORTS = OUT / "base_sameprompt_reports.jsonl"
+BASE_SAME_LABELS = OUT / f"base_sameprompt_labels_{cxr_paths.READER_MODEL.replace(':', '_')}.jsonl"
 
 # Explicit change statements (stricter than the study's CHANGE word list, which also counts "prior" or "compared")
 EXPLICIT = re.compile(r"interval|unchanged|stable|improv|worsen|resolv|no (significant )?change|\bnew\b", re.I)
@@ -66,11 +79,18 @@ def compare():
     models = {"Base MedGemma 1.5 4B (Google)": (L.REPORTS, BASE_LABELS),
               "Old fine-tuned (e346cb1)": (OLD_REPORTS, OLD_LABELS),
               f"New fine-tuned ({REVISION[:7]})": (REPORTS, LABELS)}
-    rep, lab = {}, {}
-    for m, (rp, lp) in models.items():
-        if not lp.exists() or len(jl(lp)) < len(files):
-            raise SystemExit(f"{m}: labels missing in {lp}; run the matching read step first")
+    same = "Base, same prompt as fine-tuned"
+    if BASE_SAME_LABELS.exists() and len(jl(BASE_SAME_LABELS)) >= len(files):
+        models[same] = (BASE_SAME_REPORTS, BASE_SAME_LABELS)
+    rep, lab, skipped = {}, {}, []
+    for m, (rp, lp) in list(models.items()):
+        if not lp.exists() or len(jl(lp)) < len(files):  # unfinished read: leave this model out and say so
+            skipped.append(f"{m} ({len(jl(lp)) if lp.exists() else 0} of {len(files)} reports read)")
+            del models[m]
+            continue
         rep[m], lab[m] = jl(rp), jl(lp)
+    if len(models) < 2:
+        raise SystemExit("fewer than two models have complete labels; run the read steps first")
     truth = E.load()[0]
     a, pr = jl(L.CHEX_A), jl(L.CHEX_PRIOR)
     keep = {c: np.array([a[f]["p_present"][c] is not None and pr[f]["p_present"][c] is not None for f in files])
@@ -130,14 +150,24 @@ def compare():
             cell.append(f"{mean(full, s):.3f} [{lo:.3f}-{hi:.3f}]")
         lines.append(f"| {m} | {cell[0]} | {cell[1]} |")
     lines += ["", "## Paired differences", "", "| comparison | difference [95% CI] |", "|---|---|"]
-    base, old, new = names
-    for title, s1, s2 in (("New fine-tuned minus old fine-tuned (report alone)", new, old),
-                          ("New fine-tuned minus base (report alone)", new, base),
-                          ("Old fine-tuned minus base (report alone)", old, base),
-                          ("New fine-tuned minus old fine-tuned (+ CheXagent)", new + " + CheXagent", old + " + CheXagent"),
-                          ("CheXagent added to new fine-tuned", new + " + CheXagent", new),
-                          ("CheXagent added to old fine-tuned", old + " + CheXagent", old),
-                          ("CheXagent added to base", base + " + CheXagent", base)):
+    base, old, new = (next((m for m in names if m.startswith(k)), None) for k in ("Base MedGemma", "Old", "New"))
+    base, old, new = (m or "(not available)" for m in (base, old, new))  # missing models drop out of the pairs below
+    pairs = [("New fine-tuned minus old fine-tuned (report alone)", new, old),
+             ("New fine-tuned minus base (report alone)", new, base),
+             ("Old fine-tuned minus base (report alone)", old, base),
+             ("New fine-tuned minus old fine-tuned (+ CheXagent)", new + " + CheXagent", old + " + CheXagent"),
+             ("CheXagent added to new fine-tuned", new + " + CheXagent", new),
+             ("CheXagent added to old fine-tuned", old + " + CheXagent", old),
+             ("CheXagent added to base", base + " + CheXagent", base)]
+    if same in names:  # base with the identical prompt and setup: isolates the effect of fine-tuning
+        pairs += [("New fine-tuned minus base same prompt (report alone)", new, same),
+                  ("Old fine-tuned minus base same prompt (report alone)", old, same),
+                  ("Base same prompt minus base own prompt (report alone)", same, base),
+                  ("New fine-tuned minus base same prompt (+ CheXagent)", new + " + CheXagent", same + " + CheXagent"),
+                  ("CheXagent added to base same prompt", same + " + CheXagent", same)]
+    for title, s1, s2 in pairs:
+        if s1 not in systems or s2 not in systems:
+            continue
         lo, hi = ci([mean(b, s1) - mean(b, s2) for b in boots])
         lines.append(f"| {title} | {mean(full, s1) - mean(full, s2):+.3f} [{lo:+.3f} to {hi:+.3f}] |")
     lines += ["", "## Per condition (AUC, report alone)", "", "| condition | positives | " + " | ".join(names) + " |",
@@ -146,9 +176,13 @@ def compare():
         flag = "" if c in main_c else " (fewer than 10 positives)"
         lines.append(f"| {c}{flag} | {int(y[c].sum())} | " + " | ".join(f"{full[m][c]:.3f}" for m in names) + " |")
     lines += ["", "Notes: the base model ran in Ollama with its own prompt (quantization not recorded); both fine-tuned models ran bf16 with "
-              "the study prompt and placeholders for the prior report and indication. NIH labels describe only the "
+              "the study prompt and placeholders for the prior report and indication. "
+              + (f"'{same}' is google/medgemma-1.5-4b-it ({BASE_REVISION[:7]}) run exactly like the fine-tuned models "
+                 "(same prompt, placeholders, bf16, greedy, 512 tokens). " if same in names else "") +
+              "NIH labels describe only the "
               "current image, so they cannot check change statements. A difference whose CI includes 0 is not "
-              "enough evidence of a difference; it does not show the models are equal."]
+              "enough evidence of a difference; it does not show the models are equal."
+              + (" Left out because their reading is not finished: " + "; ".join(skipped) + "." if skipped else "")]
     md = OUT / f"compare_base_old_new_{time.strftime('%Y%m%d-%H%M%S')}.md"
     md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
@@ -173,6 +207,18 @@ def main(step):
         T.read()
     elif step == "read_old":
         point(OLD_REPORTS, OLD_LABELS, reports_read_only=True)  # saved reports are only read; labels go to a new file
+        T.read()
+    elif step == "generate_base_same":
+        point(BASE_SAME_REPORTS, BASE_SAME_LABELS)
+        T.MODEL = BASE_MODEL  # same prompt, placeholders and decoding as the fine-tuned runs; only the weights differ
+        info = OUT / "base_sameprompt_run_info.json"
+        if not info.exists():
+            info.write_text(json.dumps({"model": "google/medgemma-1.5-4b-it", "revision": BASE_REVISION,
+                                        "model_folder": BASE_MODEL, "prompt": "edv_trained.generate (fine-tuned format)",
+                                        "started": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1), encoding="utf-8")
+        T.generate()
+    elif step == "read_base_same":
+        point(BASE_SAME_REPORTS, BASE_SAME_LABELS)
         T.read()
     elif step == "compare":
         compare()
@@ -199,7 +245,8 @@ def main(step):
         print("\n".join(extra))
         print("->", md)
     else:
-        raise SystemExit("step: generate | read | read_base | analyze | read_old | compare")
+        raise SystemExit("step: generate | read | read_base | analyze | read_old | compare | generate_base_same | "
+                         "read_base_same")
 
 
 if __name__ == "__main__":
