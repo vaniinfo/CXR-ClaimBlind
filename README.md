@@ -130,6 +130,8 @@ This is a demonstration for research use only, not a validated clinical tool.
 
 1. **Longitudinal report generation.** A fine-tuned MedGemma 1.5 4B model writes a chest radiograph report from the
    current and prior radiographs, describing current findings and change since the prior study.
+   Its reports are judged by RadGraph-F1 against the radiologist's report on held-out MIMIC-CXR cases (see
+   [How MedGemma's report generation was evaluated](#how-medgemmas-report-generation-was-evaluated)).
 2. **Claim-blinded evidence collection.** CheXagent collects evidence in two ways. Neither one ever gives it the
    report text or the report's stated presence, side or certainty. MAIRA-2 is used as a comparison model.
 
@@ -290,9 +292,9 @@ localization prompt (for example, "left pleural effusion") changes where a model
 
 | Role | Model | Exact version | How it runs |
 |---|---|---|---|
-| Report generator (study results) | MedGemma 1.5 4B, fine-tuned by the team | [`vaniinfoorg/medgemma_trained`](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main), revision `e346cb15bd150731d92a91a8a73f7c8da24d350a` | Hugging Face transformers, bf16, greedy decoding, up to 512 new tokens |
-| Report generator (latest) | MedGemma 1.5 4B, fine-tuned (supervised, then reinforcement learning with a RadGraph F1 reward; step 600 of 1,200) | Same repository, revision `c1639f97cb7a532968fdb37b12e17eff349a4cd7` | Same as above |
-| Base comparator | Google MedGemma 1.5 4B | Ollama tag `medgemma1.5:4b` | Ollama, temperature 0, up to 450 tokens, its own prompt |
+| Earlier report generator (radiologist review set) | Uploaded as the team's fine-tuned MedGemma, but its weights are identical to Google's base MedGemma 1.5 4B (checked 2026-12-23), so its reports are base-model reports with the longitudinal prompt | [`vaniinfoorg/medgemma_trained`](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main), revision `e346cb15bd150731d92a91a8a73f7c8da24d350a` | Hugging Face transformers, bf16, greedy decoding, up to 512 new tokens |
+| Report generator (SFT + GRPO) | MedGemma 1.5 4B, fine-tuned (supervised, then reinforcement learning with a RadGraph F1 reward; step 600 of 1,200) | Same repository, revision `c1639f97cb7a532968fdb37b12e17eff349a4cd7` | Same as above |
+| Base comparator (earlier NIH runs) | Google MedGemma 1.5 4B | Ollama tag `medgemma1.5:4b` | Ollama, temperature 0, up to 450 tokens, its own prompt |
 | Claim-blinded checker (EDV and IXA) | CheXagent-2-3b | `StanfordAIMI/CheXagent-2-3b`, snapshot `8f19b53a2eceda4c33b0acec6c81fbc293ad80d0` | Hugging Face transformers, bf16, greedy decoding |
 | Localization comparator | MAIRA-2 | `microsoft/maira-2`, revision `795a2b1cd4a310624b4e3d14b5a23e41fd273deb` | Hugging Face transformers |
 | Report reader | Qwen, local | Ollama `qwen4:latest` (56.4B parameters, Q4_K_M, digest `2590105c1e3f`) | Ollama, temperature 0, thinking off; set by `CXR_READER_MODEL` |
@@ -321,6 +323,7 @@ independently checked, and overlap between its training data and our MIMIC-CXR c
 | Step | Key files |
 |---|---|
 | Report generation | [`experiments/edv_trained.py`](experiments/edv_trained.py), [`experiments/edv_trained_protocol.md`](experiments/edv_trained_protocol.md) |
+| Report generation evaluation | [`experiments/mimic_radgraph_local.py`](experiments/mimic_radgraph_local.py) (60-pair check); the 1,730-case evaluation code is held by the training team |
 | Report reading (text to conditions) | [`experiments/reader_validation_protocol.md`](experiments/reader_validation_protocol.md) |
 | Evidence Engine | [`experiments/build_evidence_engine_v1.py`](experiments/build_evidence_engine_v1.py), [`experiments/verify_evidence_engine_v1.py`](experiments/verify_evidence_engine_v1.py), [`experiments/evidence_engine_d1_d2.py`](experiments/evidence_engine_d1_d2.py), [`experiments/evidence_engine_d3.py`](experiments/evidence_engine_d3.py), [`experiments/evidence_engine_design.md`](experiments/evidence_engine_design.md) |
 | Localization and laterality | [`experiments/condition_aware_grounding.py`](experiments/condition_aware_grounding.py), [`experiments/vindr_amendment_1_grounding.md`](experiments/vindr_amendment_1_grounding.md), [`experiments/vindr_external_validation_design.md`](experiments/vindr_external_validation_design.md) |
@@ -353,7 +356,8 @@ frozen files) are in [`docs/RUNNING.md`](docs/RUNNING.md).
 The models (CheXagent-2-3b, MAIRA-2, MedGemma 1.5 4B) are downloaded from Hugging Face on first use and need a GPU.
 The team's fine-tuned MedGemma is in
 [vaniinfoorg/medgemma_trained](https://huggingface.co/vaniinfoorg/medgemma_trained/tree/main). The study's results
-used revision `e346cb1`:
+used revision `e346cb1`, whose weights turned out to be identical to Google's base MedGemma 1.5 4B (see
+[Models used](#models-used)):
 
 ```bash
 hf download vaniinfoorg/medgemma_trained --revision e346cb15bd150731d92a91a8a73f7c8da24d350a --local-dir <folder>
@@ -363,154 +367,96 @@ Exact model revisions, prompts and software versions are recorded in the protoco
 supplementary materials. The study ran on a single NVIDIA RTX 3090 (24 GB).
 
 
-## Rerun the NIH analysis with the latest fine-tuned MedGemma
+## How MedGemma's report generation was evaluated
 
-[`experiments/edv_latest.py`](experiments/edv_latest.py) repeats the study's 499-pair NIH analysis with the latest
-fine-tuned MedGemma (revision `c1639f9`), using the study's own code unchanged. It answers three questions:
+This section explains the first Key Point of the paper: supervised fine-tuning followed by GRPO raised
+mean RadGraph-F1 from 0.2221 to 0.2348.
 
-- How often does the model compare the current X-ray with the prior one?
-- How well do its reports detect findings (mean AUC against the NIH labels)?
-- How much does adding CheXagent's claim-blinded evidence help?
+**Question.** Does supervised fine-tuning (SFT) followed by reinforcement learning (GRPO) improve the
+longitudinal reports MedGemma 1.5 4B writes? "Improve" here means the report's clinical content matches the
+radiologist's own report more closely.
 
-Outputs go to a new folder,
-`experiments/results/edv_latest_c1639f9/`. The saved study results are never changed.
+**Test set.** Held-out MIMIC-CXR comparisons: 1,730 prior-current comparisons from 199 patients. Patients were
+split, so no test patient appears in the training data. Each comparison gives the model the prior and current
+radiographs, the prior report and the clinical indication, in the same format used for training. The reference is
+the radiologist's report of the current study.
 
-The CheXagent scores in this analysis come from IXA screening. For every pair, CheXagent is asked about all 13
-conditions, using the prior and current images, whatever the report says. So "report + CheXagent" below means the
-report combined with IXA. This analysis does not test EDV or the Agree / Not agree / Consider flags; the
-radiologist review covers those.
+**Models compared.**
 
-**Prompts used.** All prompts live in the code:
+| Model | What it is |
+|---|---|
+| Base | Google MedGemma 1.5 4B, not fine-tuned |
+| SFT | Base after supervised fine-tuning with LoRA (a small add-on set of trained weights) |
+| SFT + GRPO | SFT model after GRPO, rewarded for RadGraph-XL partial F1 and for finishing reports properly; checkpoint at step 600, chosen on the validation patients |
 
-| Model | What it is asked | Code |
+**The measure: RadGraph-F1.** RadGraph is a tool that pulls the clinical terms out of a report ("effusion,"
+"left," "small," "unchanged") and how they connect ("small" describes "effusion"). It does this for the generated
+report and for the radiologist's report, then counts what they share. F1 combines two shares into one number:
+
+- of the terms the model wrote, how many are also in the radiologist's report;
+- of the terms the radiologist wrote, how many the model also wrote.
+
+Each case gets a score from 0 (nothing in common) to 1 (the same clinical content). The study uses the RadGraph-XL
+"partial" F1, the same type used as the GRPO reward, and averages it over all cases. Two examples, scored with
+RadGraph-XL partial F1:
+
+| Generated report | Radiologist's report | RadGraph-F1 |
 |---|---|---|
-| Fine-tuned MedGemma (old `e346cb1` and latest `c1639f9`, same prompt) | Prior image, prior report ("Not available."), current image, indication ("Not provided."), then "Compare the current chest X-ray to the prior chest X-ray. Describe any interval change in findings and provide an impression." | [`experiments/edv_trained.py`, lines 49-57](experiments/edv_trained.py#L49-L57) |
-| Base Google MedGemma 1.5 4B | Both images, a line saying which is prior and which is current, then the general report prompt | [`experiments/edv_longitudinal.py`, lines 45-46 and 131](experiments/edv_longitudinal.py#L45-L46), with [`medrax/docs/medgemma_report_prompt.txt`](medrax/docs/medgemma_report_prompt.txt) |
-| CheXagent (claim-blinded, does not see the report) | Both images, then "Is there {condition} in the current chest X-ray?" once per condition; the score is the probability it answers "yes" | [`experiments/edv_longitudinal.py`, lines 43-44 and 86-87](experiments/edv_longitudinal.py#L43-L44), calling [`medrax/tools/xray_vqa.py`](medrax/tools/xray_vqa.py#L130) |
-| Report reader (turns each report into scores) | The report plus the 13 conditions; for each, present or not, with an exact quote | [`experiments/comparison_edv_pdf.py`, `GT_PROMPT`](experiments/comparison_edv_pdf.py#L324) |
+| "Small left pleural effusion. No pneumothorax." | "Small left pleural effusion is unchanged. No pneumothorax." | 0.36 |
+| "Heart size is normal." | "Moderate cardiomegaly." | 0 |
 
-<details>
-<summary><b>One real example: NIH pair 00000116_013 (current) and 00000116_012 (prior)</b></summary>
+The first report gets partial credit: it has the effusion, its size and side, and the pneumothorax statement, but
+misses "unchanged." The second shares nothing with the reference.
 
-NIH ground-truth labels for the current image: cardiomegaly and consolidation.
+**Statistics.** Differences between models are paired (same cases). Their 95% confidence intervals come from a
+patient-level bootstrap, which resamples patients rather than cases, because one patient can contribute several
+comparisons.
 
-**Fine-tuned MedGemma** (old and latest get the same prompt). One message, exactly as sent:
+**Results** (from the paper)
 
-```
-Prior chest X-ray:
-<prior image>
-Prior report:
-Not available.
-Current chest X-ray:
-<current image>
-Clinical indication for current study: Not provided.
-
-Compare the current chest X-ray to the prior chest X-ray. Describe any interval change in findings and provide an impression.
-```
-
-NIH has no reports or clinical notes, so "Not available." and "Not provided." are fixed placeholders. The latest
-model answered (shortened): "FINDINGS: Comparison is made with prior study. There is no interval change in the
-left-sided pacemaker… There is a left-sided chest tube with the tip at the apex. There is a right-sided pigtail
-catheter. There is a moderate right pleural effusion. There is a small left pleural effusion. There is pulmonary
-edema. There is cardiomegaly. There are no pneumothoraces."
-
-**Base Google MedGemma.** Both images (prior first), then:
-
-```
-The first image is the PRIOR study and the second is the CURRENT study; report on the CURRENT study and note change from the prior.
-You are a radiology assistant generating a short, concise draft chest X-ray report. Use exactly these sections:
-FINDINGS:
-Brief prose covering lungs, pleura, cardiomediastinal silhouette, support devices, and bones.
-...
-```
-
-(The full text is in [`medrax/docs/medgemma_report_prompt.txt`](medrax/docs/medgemma_report_prompt.txt).) It
-answered "FINDINGS: Bilateral pulmonary edema. Right pleural effusion. Left pleural effusion. Cardiomegaly. Median
-sternotomy wires are intact. Right-sided pigtail catheter…" and then repeated the list of devices over and over. It
-never mentioned the prior study.
-
-**CheXagent** never sees a report. It gets both images and one question per condition, for example: "The first
-image is the prior chest X-ray and the second is the current chest X-ray. Is there cardiomegaly in the current
-chest X-ray?" The study uses its probability of answering "yes," not the Yes/No word:
-
-| Condition | CheXagent's answer | Probability of "yes" | NIH label |
+| Model | Mean RadGraph-F1 | Mean report length | Reports that hit the length limit |
 |---|---|---|---|
-| cardiomegaly | Yes | 0.885 | present |
-| pleural effusion | Yes | 0.782 | absent |
-| pneumothorax | Yes | 0.787 | absent |
-| consolidation | Yes | 0.592 | present |
-| emphysema | No | 0.034 | absent |
-| fibrosis | No | 0.027 | absent |
+| Base | 0.2221 | 90.7 words | 0.23% |
+| SFT | 0.2140 | 53.0 words | 0% |
+| SFT + GRPO | **0.2348** | 61.3 words | 0% |
+| Radiologist reports (reference) | - | 70 words | - |
 
-**Report reader.** A second language model (not MedGemma) reads the latest model's report and answers, for each
-condition, whether the report states it:
+| Comparison | Difference [95% CI] |
+|---|---|
+| SFT + GRPO minus base | +0.0127 [+0.0046, +0.0214] (5.7% relative) |
+| SFT + GRPO minus SFT | +0.0208 [+0.0157, +0.0259] |
+| SFT minus base | -0.0081 [-0.0172, +0.0012] |
 
-| Condition | Reader's answer | Quote it found | Score |
-|---|---|---|---|
-| cardiomegaly | Present, location not stated | "There is cardiomegaly." | 1 |
-| pleural effusion | Moderate right, small left | "There is a moderate right pleural effusion. There is a small left pleural effusion." | 1 |
-| pulmonary edema | Present, location not stated | "There is pulmonary edema." | 1 |
-| consolidation and the other 9 | Not stated | (none) | 0 |
+SFT + GRPO matched the radiologists' reports a little more closely than the base model, and its reports were
+shorter. SFT alone did not improve on the base model, so the gain came with the GRPO stage.
 
-Against the NIH ground truth, cardiomegaly is a hit and consolidation is a miss. Pleural effusion and pulmonary
-edema count as false positives, even though a radiologist might agree with the report in a patient with a chest tube,
-a pigtail catheter and pacemaker leads. This is one reason a missing NIH label is not proof that a finding is absent.
+**What this does not show.**
 
-</details>
+- RadGraph-F1 measures overlap in clinical terms with one radiologist's wording. It does not show that the report
+  is clinically correct or complete, or that its change statements ("new," "worse," "unchanged") are right.
+- GRPO was trained to raise this same score, so a higher score is partly expected and may not mean better reports
+  in other ways.
+- Report length affects the score: a report close to the radiologist's length can score higher without being more
+  accurate.
+- All test cases come from MIMIC-CXR, the same hospital as the training data.
 
-**How the AUC is worked out.** The ground truth is the NIH ChestX-ray14 label for each current image. For each of
-the 13 conditions, that label says whether the condition is present or absent. The reader model turns each
-MedGemma report into a score for each condition (1 = stated, 0.5 = possible, 0 = not stated). Each score is then
-compared with the ground-truth label for the same image. The AUC is the share of pairings of a ground-truth-positive
-image and a ground-truth-negative image in which the positive image scored higher (ties count as half). 1.0 is
-perfect and 0.5 is a coin flip.
+Finding detection (AUC of the report alone against NIH labels) is no longer used to judge report generation.
 
-How a report sentence becomes a score, using pleural effusion as the example:
-
-| Report says | Reader's answer | Score |
-|---|---|---|
-| "There is a small right pleural effusion." | `Right base` | 1 |
-| "Possible small right pleural effusion." | `Right base (possible)` | 0.5 |
-| "No pleural effusion." | Not stated | 0 |
-
-The "Reader's answer" column is the reader's output, not MedGemma's; MedGemma only writes the report. In the
-output files, "not stated" is stored as the code `NOT IN GROUND TRUTH`, a name left over from when the same
-reader prompt was used to read reference reports. The reader is told to add "(possible)" when the wording is hedged (may, possible, could, suggest). It must also
-quote the report's exact words for every finding it marks as present. If the quote is not in the report, the
-answer is dropped and the score is 0, so the reader cannot invent findings. The 0.5 is a fixed rule from the study
-protocol, not a number fitted to the data. For the report-alone AUC, only the order of the scores matters
-(0 < 0.5 < 1), so any value between 0 and 1 would give the same result.
-
-This ground truth has limits. NIH made the labels by running a computer program over the original radiology
-reports; no radiologist assigned them by looking at the images. Some labels are wrong, and a missing label does not
-prove a finding is absent. The labels also describe only the current image, so they cannot check change statements
-such as "stable" or "worse." A higher AUC means closer agreement with these labels, not proof of clinical accuracy.
-
-**Commands**
+**Code and reproducibility.** The 1,730-case evaluation was run by the team member who trained the model. Its code
+and outputs are not in this repository. [`experiments/mimic_radgraph_local.py`](experiments/mimic_radgraph_local.py)
+is a smaller check that scores the base model and the latest fine-tuned model (`c1639f9`) the same way on the 60
+held-out MIMIC-CXR pairs we have images for. On those 60 pairs, the base model scored 0.218, close to the full
+evaluation's 0.2221. It is a setup check, not a result reported in the paper. MIMIC-CXR outputs stay in the
+git-ignored `logs/` folder.
 
 ```bash
-.venv-medgemma/Scripts/python experiments/edv_latest.py generate    # GPU: write the 499 reports
-.venv/Scripts/python experiments/edv_latest.py read                 # reader (Ollama): score the new reports
-.venv/Scripts/python experiments/edv_latest.py read_base            # reader (Ollama): score the base model's reports
-.venv/Scripts/python experiments/edv_latest.py analyze              # AUC tables, no GPU needed
-.venv/Scripts/python experiments/edv_latest.py read_old             # optional, reader (Ollama): old model's reports
-.venv/Scripts/python experiments/edv_latest.py compare              # optional: base vs old vs latest, no GPU needed
+.venv-medgemma/Scripts/python experiments/mimic_radgraph_local.py generate base A   # base | new, A | B
+.venv-radgraph/Scripts/python experiments/mimic_radgraph_local.py score              # RadGraph-XL F1
 ```
 
-Only the `generate` step runs MedGemma. The `read` steps need Ollama, which runs the reader model
-(`CXR_READER_MODEL`, default `qwen4:latest`). If you have our saved reports and reader outputs, `analyze` and
-`compare` run with no GPU and no Ollama.
-
-**Our results** (2026-12-21, RTX 3090, reader `qwen4:latest`)
-
-| Measure | Latest fine-tuned MedGemma | Base MedGemma |
-|---|---|---|
-| Reports that compare with the prior | 366 of 499 (73.3%) | 3 of 499 (0.6%) |
-| Mean AUC, report alone | 0.568 [0.549-0.588] | 0.551 [0.534-0.567] |
-| Mean AUC, report + CheXagent | 0.831 [0.804-0.856] | 0.835 [0.808-0.859] |
-
-Adding CheXagent raised the latest model's mean AUC by 0.263 [0.236 to 0.289]. Setup, downloads, run
-times and what each output file holds are in [`docs/RUNNING.md`](docs/RUNNING.md), Stage 8.
+Condition A gives the model the real prior report and indication; B replaces them with "Not available." and "Not
+provided." RadGraph runs in its own environment (`radgraph` 0.1.18 with transformers 4.46.3), because it does not
+work with newer transformers versions.
 
 
 ## Reproducibility and provenance
